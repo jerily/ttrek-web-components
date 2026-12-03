@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.18)
-project(ttrek-web-components VERSION 0.1.1 LANGUAGES NONE)
+project(ttrek-web-components VERSION 0.1.2 LANGUAGES NONE)
 set(PACKAGE_DIR "lib/ttrek-web-components${PROJECT_VERSION}")
 install(FILES pkgIndex.tcl components.tcl LICENSE README.md DESTINATION "${PACKAGE_DIR}")
 install(DIRECTORY collections releases DESTINATION "${PACKAGE_DIR}")

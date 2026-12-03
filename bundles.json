@@ -1,4 +1,9 @@
 {
+  "product-carousel": {
+    "entry": "src/product-carousel/index.js",
+    "css": ["src/product-carousel/carousel.css"],
+    "licenses": []
+  },
   "markdown-editor": {
     "entry": "src/markdown-editor/index.js",
     "css": [

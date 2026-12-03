@@ -10,11 +10,20 @@ test components-1 {resolve, serve and reject paths outside the built index} -bod
     list [lsort [::ttrek::web::components::names]] [dict get $stripe css] [llength [dict get $markdown css]] \
         [string match *loadStripe* [dict get $module body]] [string match *TtrekMarkdown* [dict get $classic body]] \
         [catch {::ttrek::web::components::asset ../components.tcl} m options] [dict get $options -errorcode]
-} -result {{heroicons lucide-icons markdown-editor stripe-js} {} 1 1 1 1 {TTREK COMPONENTS NOT_FOUND}}
+} -result {{heroicons lucide-icons markdown-editor product-carousel stripe-js} {} 1 1 1 1 {TTREK COMPONENTS NOT_FOUND}}
 test components-2 {an unsupported pin must not silently change a revision's assets} -body {
     catch {::ttrek::web::components::with_version 42.0.0 {error unreachable}} message
     list $message [llength [::ttrek::web::components::names]]
-} -result {{Unknown component catalog version: 42.0.0} 4}
+} -result {{Unknown component catalog version: 42.0.0} 5}
+test carousel-1 {the new release serves the carousel module and CSS while existing pins keep their catalog} -body {
+    set bundle [::ttrek::web::components::resolve product-carousel]
+    set result {}
+    foreach url [concat [dict get $bundle module] [dict get $bundle css]] {
+        set asset [::ttrek::web::components::asset [file tail $url]]
+        lappend result [dict get $asset type] [string match *ttrek-product-carousel* [dict get $asset body]]
+    }
+    lappend result [::ttrek::web::components::with_version 0.1.1 {catch {::ttrek::web::components::resolve product-carousel}}]
+} -result {application/javascript 1 text/css 1 1}
 test icons-1 {CSS-only bundles and both upstream icon families} -body {
     set ok {}
     foreach name {lucide/calendar heroicons/16/solid/check heroicons/20/solid/check heroicons/24/outline/pencil-square heroicons/24/solid/check} {

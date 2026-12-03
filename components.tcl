@@ -1,7 +1,7 @@
 package require tjson
 namespace eval ::ttrek::web::components {
     variable releases [file join [file dirname [file normalize [info script]]] releases]
-    variable current 0.1.1
+    variable current 0.1.2
     variable catalogs {}
 }
 
@@ -147,4 +147,4 @@ proc ::ttrek::web::components::legacy {filename} {
     return $result
 }
 
-package provide ttrek-web-components 0.1.1
+package provide ttrek-web-components 0.1.2
