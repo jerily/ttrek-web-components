@@ -10,9 +10,30 @@ test components-1 {resolve, serve and reject paths outside the built index} -bod
     list [lsort [::ttrek::web::components::names]] [dict get $stripe css] [llength [dict get $markdown css]] \
         [string match *loadStripe* [dict get $module body]] [string match *TtrekMarkdown* [dict get $classic body]] \
         [catch {::ttrek::web::components::asset ../components.tcl} m options] [dict get $options -errorcode]
-} -result {{markdown-editor stripe-js} {} 1 1 1 1 {TTREK COMPONENTS NOT_FOUND}}
+} -result {{heroicons lucide-icons markdown-editor stripe-js} {} 1 1 1 1 {TTREK COMPONENTS NOT_FOUND}}
 test components-2 {an unsupported pin must not silently change a revision's assets} -body {
     catch {::ttrek::web::components::with_version 42.0.0 {error unreachable}} message
     list $message [llength [::ttrek::web::components::names]]
-} -result {{Unknown component catalog version: 42.0.0} 2}
+} -result {{Unknown component catalog version: 42.0.0} 4}
+test icons-1 {CSS-only bundles and both upstream icon families} -body {
+    set ok {}
+    foreach name {lucide/calendar heroicons/16/solid/check heroicons/20/solid/check heroicons/24/outline/pencil-square heroicons/24/solid/check} {
+        set url [::ttrek::web::components::icon $name]
+        set asset [::ttrek::web::components::asset [file tail $url]]
+        lappend ok [expr {[dict get $asset type] eq "image/svg+xml" && [string match *<svg* [dict get $asset body]]}]
+    }
+    set bundle [::ttrek::web::components::resolve heroicons]
+    set css [::ttrek::web::components::asset [file tail [lindex [dict get $bundle css] 0]]]
+    list $ok [dict exists $bundle module] [string match {*--icon-heroicons-24-outline-pencil-square:*} [dict get $css body]] \
+        [catch {::ttrek::web::components::icon heroicons/16/outline/check}] \
+        [catch {::ttrek::web::components::asset lucide--calendar.0000000000000000.svg}] \
+        [catch {::ttrek::web::components::icon lucide/../LICENSE}]
+} -result {{1 1 1 1 1} 0 1 1 1 1}
+test icons-2 {the legacy editor pin retains its bundle inventory and the baseline icons} -body {
+    ::ttrek::web::components::with_version 0.1.0 {
+        list [lsort [::ttrek::web::components::names]] [string match *.svg [::ttrek::web::components::icon lucide/calendar]]
+    }
+} -result {{markdown-editor stripe-js} 1}
+set failed $::tcltest::numTests(Failed)
 ::tcltest::cleanupTests
+exit [expr {$failed != 0}]

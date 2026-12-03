@@ -1,12 +1,42 @@
 {
   "markdown-editor": {
     "entry": "src/markdown-editor/index.js",
-    "css": ["src/markdown-editor/editor.css"],
-    "licenses": ["lexical", "@preact/signals-core", "heroicons"],
-    "legacy": { "entry": "src/markdown-editor/legacy.js", "global": "TtrekMarkdown", "file": "markdown-editor.bundle.js", "css": "editor.css" }
+    "css": [
+      "src/markdown-editor/editor.css"
+    ],
+    "licenses": [
+      "lexical",
+      "@preact/signals-core",
+      "heroicons"
+    ],
+    "legacy": {
+      "entry": "src/markdown-editor/legacy.js",
+      "global": "TtrekMarkdown",
+      "file": "markdown-editor.bundle.js",
+      "css": "editor.css"
+    }
   },
   "stripe-js": {
     "entry": "src/stripe-js.js",
-    "licenses": ["@stripe/stripe-js"]
+    "licenses": [
+      "@stripe/stripe-js"
+    ]
+  },
+  "lucide-icons": {
+    "collection": "lucide",
+    "package": "lucide-static",
+    "directories": {
+      "": "icons"
+    }
+  },
+  "heroicons": {
+    "collection": "heroicons",
+    "package": "heroicons",
+    "directories": {
+      "16/solid": "16/solid",
+      "20/solid": "20/solid",
+      "24/outline": "24/outline",
+      "24/solid": "24/solid"
+    }
   }
 }

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
 import { rollup } from "rollup";
 import { nodeResolve } from "@rollup/plugin-node-resolve";
 
@@ -40,8 +40,42 @@ async function javascript(input, format, banner, name) {
   }
 }
 
-const manifest = { bundles: {}, legacy: {} };
+// Group SVGs by upstream collection so Lambda archives carry only a few files.
+const collections = "collections";
+await mkdir(collections, { recursive: true });
+
+async function iconCollection(recipe) {
+  const { collection, directories } = recipe;
+  const root = `node_modules/${recipe.package}`;
+  const icons = {};
+  for (const [variant, folder] of Object.entries(directories)) {
+    for (const file of (await readdir(`${root}/${folder}`)).sort()) {
+      if (!file.endsWith(".svg")) continue;
+      if (!/^[a-z0-9-]+\.svg$/.test(file)) throw new Error(`Invalid icon name: ${file}`);
+      const name = [variant, file.slice(0, -4)].filter(Boolean).join("/");
+      icons[name] = await readFile(`${root}/${folder}/${file}`, "utf8");
+    }
+  }
+  if (!Object.keys(icons).length) throw new Error(`Empty icon collection: ${collection}`);
+  const data = JSON.stringify({ license: await readFile(`${root}/LICENSE`, "utf8"), icons }) + "\n";
+  const hash = createHash("sha256").update(data).digest("hex").slice(0, 16);
+  await writeFile(`${collections}/${collection}.${hash}.json`, data);
+  const properties = Object.keys(icons).map(name => {
+    const stem = `${collection}--${name.replaceAll("/", "--")}`;
+    return `  --icon-${stem.replaceAll("--", "-")}: url("./${stem}.${hash}.svg");`;
+  });
+  const css = await output(`${collection}-icons`, "css", `:root {\n${properties.join("\n")}\n}\n`);
+  return { hash, css };
+}
+
+const manifest = { bundles: {}, legacy: {}, collections: {} };
 for (const [name, recipe] of Object.entries(recipes)) {
+  if (recipe.collection) {
+    const { hash, css } = await iconCollection(recipe);
+    manifest.collections[recipe.collection] = hash;
+    manifest.bundles[name] = { css: [css] };
+    continue;
+  }
   const notices = [];
   for (const dependency of recipe.licenses) {
     notices.push(`${dependency}\n${await readFile(`node_modules/${dependency}/LICENSE`, "utf8")}`);

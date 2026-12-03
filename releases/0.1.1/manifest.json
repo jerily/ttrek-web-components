@@ -1,0 +1,32 @@
+{
+  "bundles": {
+    "markdown-editor": {
+      "module": "markdown-editor.04c146379c0f1bf6.js",
+      "css": [
+        "markdown-editor.dbd686d1314ed8b8.css"
+      ]
+    },
+    "stripe-js": {
+      "module": "stripe-js.cd0b53b816fc9db6.js",
+      "css": []
+    },
+    "lucide-icons": {
+      "css": [
+        "lucide-icons.f2eea97ee645f51b.css"
+      ]
+    },
+    "heroicons": {
+      "css": [
+        "heroicons-icons.5149a3a6c8aa46c8.css"
+      ]
+    }
+  },
+  "legacy": {
+    "markdown-editor.bundle.js": "markdown-editor-classic.8b9e0882382c448d.js",
+    "editor.css": "markdown-editor.dbd686d1314ed8b8.css"
+  },
+  "collections": {
+    "lucide": "a9ace1f68303f158",
+    "heroicons": "2c97327e02cd475d"
+  }
+}
