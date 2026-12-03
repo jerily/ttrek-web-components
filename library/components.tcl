@@ -1,7 +1,7 @@
 package require tjson
 namespace eval ::ttrek::web::components {
-    variable releases [file join [file dirname [file normalize [info script]]] releases]
-    variable current 0.1.2
+    variable releases [file join [file dirname [file dirname [file normalize [info script]]]] releases]
+    variable current 0.1.3
     variable catalogs {}
 }
 
@@ -55,7 +55,7 @@ proc ::ttrek::web::components::resolve {name} {
 }
 
 # Older app pins predate icon support. Use the first icon collection for their
-# native mounts and legacy URLs while keeping their original bundle selection.
+# native mounts while keeping their original bundle selection.
 proc ::ttrek::web::components::collections {} {
     variable current
     set manifest [catalog $current]
@@ -147,4 +147,4 @@ proc ::ttrek::web::components::legacy {filename} {
     return $result
 }
 
-package provide ttrek-web-components 0.1.2
+package provide ttrek-web-components 0.1.3

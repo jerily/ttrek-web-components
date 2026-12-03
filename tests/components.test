@@ -9,7 +9,7 @@ test components-1 {resolve, serve and reject paths outside the built index} -bod
     set classic [::ttrek::web::components::legacy markdown-editor.bundle.js]
     list [lsort [::ttrek::web::components::names]] [dict get $stripe css] [llength [dict get $markdown css]] \
         [string match *loadStripe* [dict get $module body]] [string match *TtrekMarkdown* [dict get $classic body]] \
-        [catch {::ttrek::web::components::asset ../components.tcl} m options] [dict get $options -errorcode]
+        [catch {::ttrek::web::components::asset ../library/components.tcl} m options] [dict get $options -errorcode]
 } -result {{heroicons lucide-icons markdown-editor product-carousel stripe-js} {} 1 1 1 1 {TTREK COMPONENTS NOT_FOUND}}
 test components-2 {an unsupported pin must not silently change a revision's assets} -body {
     catch {::ttrek::web::components::with_version 42.0.0 {error unreachable}} message
@@ -43,6 +43,16 @@ test icons-2 {the legacy editor pin retains its bundle inventory and the baselin
         list [lsort [::ttrek::web::components::names]] [string match *.svg [::ttrek::web::components::icon lucide/calendar]]
     }
 } -result {{markdown-editor stripe-js} 1}
+test control-icons {editor and carousel styles request SVGs served by the active catalog} -body {
+    set results {}
+    foreach {bundle name} {markdown-editor heroicons/24/outline/bold product-carousel lucide/expand} {
+        set url [::ttrek::web::components::icon $name]
+        set css [lindex [dict get [::ttrek::web::components::resolve $bundle] css] 0]
+        set bytes [dict get [::ttrek::web::components::asset [file tail $css]] body]
+        lappend results [expr {[string first $url $bytes] >= 0}] [dict get [::ttrek::web::components::asset [file tail $url]] type]
+    }
+    set results
+} -result {1 image/svg+xml 1 image/svg+xml}
 set failed $::tcltest::numTests(Failed)
 ::tcltest::cleanupTests
 exit [expr {$failed != 0}]

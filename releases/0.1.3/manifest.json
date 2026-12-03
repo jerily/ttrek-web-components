@@ -1,0 +1,38 @@
+{
+  "bundles": {
+    "lucide-icons": {
+      "css": [
+        "lucide-icons.f2eea97ee645f51b.css"
+      ]
+    },
+    "heroicons": {
+      "css": [
+        "heroicons-icons.5149a3a6c8aa46c8.css"
+      ]
+    },
+    "product-carousel": {
+      "module": "product-carousel.2b08fb4234e24fcb.js",
+      "css": [
+        "product-carousel.ad351ff023441025.css"
+      ]
+    },
+    "markdown-editor": {
+      "module": "markdown-editor.169f1b4a514e9e25.js",
+      "css": [
+        "markdown-editor.2d8ab947234d445e.css"
+      ]
+    },
+    "stripe-js": {
+      "module": "stripe-js.cd0b53b816fc9db6.js",
+      "css": []
+    }
+  },
+  "legacy": {
+    "markdown-editor.bundle.js": "markdown-editor-classic.bb70c6c8d273f177.js",
+    "editor.css": "markdown-editor.2d8ab947234d445e.css"
+  },
+  "collections": {
+    "lucide": "a9ace1f68303f158",
+    "heroicons": "2c97327e02cd475d"
+  }
+}

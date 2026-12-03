@@ -68,7 +68,7 @@ ttrek-product-carousel .carousel-enlarge span {
   background: #182121cf;
   box-shadow: 0 1px 5px #0002;
 }
-ttrek-product-carousel .carousel-enlarge span::before { content: "⤢"; font: 1.1rem/1 system-ui, sans-serif; }
+ttrek-product-carousel .carousel-enlarge span::before { content: ""; display: inline-block; width: 1.1rem; height: 1.1rem; background: currentColor; mask: var(--icon-lucide-expand) center / contain no-repeat; }
 ttrek-product-carousel .carousel-enlarge:is(:hover, :focus-visible) span { background: #182121; }
 ttrek-product-carousel .carousel-controls {
   grid-area: controls;
@@ -135,17 +135,13 @@ ttrek-product-carousel :is(.carousel-rotation, .carousel-close):hover {
 }
 ttrek-product-carousel .carousel-rotation::before {
   content: "";
-  width: 0;
-  height: 0;
-  border-block: 5px solid transparent;
-  border-inline-start: 8px solid currentColor;
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  mask: var(--icon-lucide-play) center / contain no-repeat;
 }
 ttrek-product-carousel .carousel-rotation[data-playing="true"]::before {
-  box-sizing: border-box;
-  width: 9px;
-  height: 11px;
-  border: 0;
-  border-inline: 3px solid currentColor;
+  mask-image: var(--icon-lucide-pause);
 }
 @container product-carousel (max-width: 26rem) {
   .carousel-rotation span { display: none; }

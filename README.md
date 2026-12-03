@@ -23,7 +23,7 @@ Style the element in the consuming app with `--carousel-accent`, `--carousel-dot
 
 ## Icons
 
-Use the npm collections by their upstream names, for example `lucide/calendar`, `heroicons/24/outline/pencil-square`, or `heroicons/16/solid/check`. A generated handler can resolve an icon with `asset icon lucide/calendar`. In a generated template, `{{ icons['lucide/calendar'] }}` returns the same URL. Native and generated templates can also include `icons.jinja` and call `{{ icon_url('lucide/' ~ name) }}`. Use an empty alt attribute for an image next to visible text.
+Use the npm collections by their upstream names, for example `lucide/calendar`, `heroicons/24/outline/pencil-square`, or `heroicons/16/solid/check`. A generated handler can resolve an icon with `asset icon lucide/calendar`. After including `icons.jinja`, `{{ icon_url('lucide/calendar') }}` returns the same URL. Use an empty alt attribute for an image next to visible text.
 
 For CSS masks, select the `lucide-icons` or `heroicons` stylesheet in `assetBundles` and call `asset use` with that bundle name. For example, set `background-color: currentColor` and `mask: var(--icon-lucide-calendar) center / contain no-repeat`. Each icon URL is immutable for the collection version. The browser requests SVGs used on the page.
 

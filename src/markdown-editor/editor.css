@@ -44,8 +44,23 @@
 .markdown-editor__button-icon {
   width: 16px;
   height: 16px;
-  stroke-width: 2.2;
+  display: inline-block;
+  background: currentColor;
+  mask: var(--button-icon) center / contain no-repeat;
 }
+
+.markdown-editor__button-icon[data-icon="arrow-uturn-left"] { --button-icon: var(--icon-heroicons-24-outline-arrow-uturn-left); }
+.markdown-editor__button-icon[data-icon="arrow-uturn-right"] { --button-icon: var(--icon-heroicons-24-outline-arrow-uturn-right); }
+.markdown-editor__button-icon[data-icon="bold"] { --button-icon: var(--icon-heroicons-24-outline-bold); }
+.markdown-editor__button-icon[data-icon="document-text"] { --button-icon: var(--icon-heroicons-24-outline-document-text); }
+.markdown-editor__button-icon[data-icon="eye"] { --button-icon: var(--icon-heroicons-24-outline-eye); }
+.markdown-editor__button-icon[data-icon="italic"] { --button-icon: var(--icon-heroicons-24-outline-italic); }
+.markdown-editor__button-icon[data-icon="link"] { --button-icon: var(--icon-heroicons-24-outline-link); }
+.markdown-editor__button-icon[data-icon="list-bullet"] { --button-icon: var(--icon-heroicons-24-outline-list-bullet); }
+.markdown-editor__button-icon[data-icon="numbered-list"] { --button-icon: var(--icon-heroicons-24-outline-numbered-list); }
+.markdown-editor__button-icon[data-icon="photo"] { --button-icon: var(--icon-heroicons-24-outline-photo); }
+.markdown-editor__button-icon[data-icon="table-cells"] { --button-icon: var(--icon-heroicons-24-outline-table-cells); }
+
 
 .markdown-editor__button:hover,
 .markdown-editor__select:hover {

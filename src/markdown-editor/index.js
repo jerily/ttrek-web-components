@@ -51,37 +51,17 @@ import { editTable, moveBelowCell, selectedCell } from "./markdown-table.js";
 import { AttachmentImageNode, imageSyntax, setupAttachmentImages } from "./attachment-image.js";
 import { createTransformers, requiresSourceMode, shortcuts } from "./markdown-format.js";
 import { highlightPlaceholders } from "./placeholders.js";
-import PhotoIconSvg from "heroicons/24/outline/photo.svg";
-import TableIconSvg from "heroicons/24/outline/table-cells.svg";
 import { $setBlocksType } from "@lexical/selection";
 import { $findMatchingParent, $getNearestNodeOfType, mergeRegister } from "@lexical/utils";
-import BoldIconSvg from "heroicons/24/outline/bold.svg";
-import EyeIconSvg from "heroicons/24/outline/eye.svg";
-import FileTextIconSvg from "heroicons/24/outline/document-text.svg";
-import ItalicIconSvg from "heroicons/24/outline/italic.svg";
-import LinkIconSvg from "heroicons/24/outline/link.svg";
-import ListIconSvg from "heroicons/24/outline/list-bullet.svg";
-import ListOrderedIconSvg from "heroicons/24/outline/numbered-list.svg";
-import RedoIconSvg from "heroicons/24/outline/arrow-uturn-right.svg";
-import UndoIconSvg from "heroicons/24/outline/arrow-uturn-left.svg";
 
 let editorSequence = 0;
 
-function createSvgIcon(svgMarkup, className, size) {
-  const template = document.createElement("template");
-  template.innerHTML = svgMarkup.trim();
-  const svg = template.content.firstElementChild;
-  if (!(svg instanceof SVGElement)) {
-    return null;
-  }
-
-  svg.classList.add(className);
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("focusable", "false");
-  svg.setAttribute("height", String(size));
-  svg.setAttribute("width", String(size));
-  svg.removeAttribute("data-slot");
-  return svg;
+function buttonIcon(name) {
+  const icon = document.createElement("span");
+  icon.className = "markdown-editor__button-icon";
+  icon.dataset.icon = name;
+  icon.setAttribute("aria-hidden", "true");
+  return icon;
 }
 
 function createButton(label, command, title, options = {}) {
@@ -92,10 +72,7 @@ function createButton(label, command, title, options = {}) {
     options.icon && !options.showLabel ? "markdown-editor__button--icon" : "",
   ].filter(Boolean).join(" ");
   if (options.icon) {
-    const icon = createSvgIcon(options.icon, "markdown-editor__button-icon", 18);
-    if (icon) {
-      element.appendChild(icon);
-    }
+    element.appendChild(buttonIcon(options.icon));
   }
   if (!options.icon || options.showLabel) {
     const labelElement = document.createElement("span");
@@ -118,17 +95,6 @@ function setButtonLabel(button, label) {
     labelElement.textContent = label;
   } else {
     button.textContent = label;
-  }
-}
-
-function replaceButtonIcon(button, iconNode) {
-  const currentIcon = button.querySelector(".markdown-editor__button-icon");
-  if (!currentIcon) {
-    return;
-  }
-  const icon = createSvgIcon(iconNode, "markdown-editor__button-icon", 18);
-  if (icon) {
-    button.replaceChild(icon, currentIcon);
   }
 }
 
@@ -383,17 +349,17 @@ export function setupMarkdownEditor(textarea, attachmentForm = textarea.form) {
   const images = new Map();
   const transformers = createTransformers(images);
   const controls = {
-    undo: createButton(copy.undo, "undo", copy.undo, { icon: UndoIconSvg }),
-    redo: createButton(copy.redo, "redo", copy.redo, { icon: RedoIconSvg }),
-    bold: createButton(copy.bold, "bold", copy.bold, { icon: BoldIconSvg, pressed: true }),
-    italic: createButton(copy.italic, "italic", copy.italic, { icon: ItalicIconSvg, pressed: true }),
-    bullet: createButton(copy.unordered_list, "bullet", copy.unordered_list, { icon: ListIconSvg, pressed: true }),
-    number: createButton(copy.ordered_list, "number", copy.ordered_list, { icon: ListOrderedIconSvg, pressed: true }),
-    link: createButton(copy.link, "link", copy.create_or_edit_link, { icon: LinkIconSvg, pressed: true }),
-    table: createButton(copy.table, "table", copy.insert_table, { icon: TableIconSvg }),
-    image: createButton(copy.image, "image", copy.insert_image, { icon: PhotoIconSvg }),
+    undo: createButton(copy.undo, "undo", copy.undo, { icon: "arrow-uturn-left" }),
+    redo: createButton(copy.redo, "redo", copy.redo, { icon: "arrow-uturn-right" }),
+    bold: createButton(copy.bold, "bold", copy.bold, { icon: "bold", pressed: true }),
+    italic: createButton(copy.italic, "italic", copy.italic, { icon: "italic", pressed: true }),
+    bullet: createButton(copy.unordered_list, "bullet", copy.unordered_list, { icon: "list-bullet", pressed: true }),
+    number: createButton(copy.ordered_list, "number", copy.ordered_list, { icon: "numbered-list", pressed: true }),
+    link: createButton(copy.link, "link", copy.create_or_edit_link, { icon: "link", pressed: true }),
+    table: createButton(copy.table, "table", copy.insert_table, { icon: "table-cells" }),
+    image: createButton(copy.image, "image", copy.insert_image, { icon: "photo" }),
     source: createButton(copy.markdown, "source", copy.edit_markdown_source, {
-      icon: FileTextIconSvg,
+      icon: "document-text",
       pressed: true,
       showLabel: true,
     }),
@@ -595,7 +561,7 @@ export function setupMarkdownEditor(textarea, attachmentForm = textarea.form) {
       editorSurface.hidden = true;
       textarea.hidden = false;
       setButtonLabel(controls.source, copy.preview);
-      replaceButtonIcon(controls.source, EyeIconSvg);
+      controls.source.querySelector(".markdown-editor__button-icon").dataset.icon = "eye";
       controls.source.title = copy.return_to_rich_editor;
       controls.source.setAttribute("aria-label", copy.return_to_rich_editor);
       setPressed(controls.source, true);
@@ -607,7 +573,7 @@ export function setupMarkdownEditor(textarea, attachmentForm = textarea.form) {
     editorSurface.hidden = false;
     textarea.hidden = true;
     setButtonLabel(controls.source, copy.markdown);
-    replaceButtonIcon(controls.source, FileTextIconSvg);
+    controls.source.querySelector(".markdown-editor__button-icon").dataset.icon = "document-text";
     controls.source.title = copy.edit_markdown_source;
     controls.source.setAttribute("aria-label", copy.edit_markdown_source);
     setPressed(controls.source, false);

@@ -18,15 +18,7 @@ async function output(name, extension, bytes) {
 async function javascript(input, format, banner, name) {
   const build = await rollup({
     input,
-    plugins: [
-      nodeResolve({ browser: true, exportConditions: ["production"] }),
-      {
-        name: "inline-svg",
-        async load(id) {
-          if (id.endsWith(".svg")) return `export default ${JSON.stringify(await readFile(id, "utf8"))};`;
-        }
-      }
-    ],
+    plugins: [nodeResolve({ browser: true, exportConditions: ["production"] })],
     onwarn(warning, report) {
       if (warning.code === "UNRESOLVED_IMPORT") throw new Error(warning.message);
       report(warning);
@@ -42,6 +34,7 @@ async function javascript(input, format, banner, name) {
 
 // Group SVGs by upstream collection so Lambda archives carry only a few files.
 const collections = "collections";
+const iconUrls = new Map();
 await mkdir(collections, { recursive: true });
 
 async function iconCollection(recipe) {
@@ -62,7 +55,9 @@ async function iconCollection(recipe) {
   await writeFile(`${collections}/${collection}.${hash}.json`, data);
   const properties = Object.keys(icons).map(name => {
     const stem = `${collection}--${name.replaceAll("/", "--")}`;
-    return `  --icon-${stem.replaceAll("--", "-")}: url("./${stem}.${hash}.svg");`;
+    const property = "--icon-" + stem.replaceAll("--", "-");
+    iconUrls.set(property, `/_ttrek/components/${stem}.${hash}.svg`);
+    return `  ${property}: url("./${stem}.${hash}.svg");`;
   });
   const css = await output(`${collection}-icons`, "css", `:root {\n${properties.join("\n")}\n}\n`);
   return { hash, css };
@@ -74,8 +69,10 @@ for (const [name, recipe] of Object.entries(recipes)) {
     const { hash, css } = await iconCollection(recipe);
     manifest.collections[recipe.collection] = hash;
     manifest.bundles[name] = { css: [css] };
-    continue;
   }
+}
+for (const [name, recipe] of Object.entries(recipes)) {
+  if (recipe.collection) continue;
   const notices = [];
   for (const dependency of recipe.licenses) {
     notices.push(`${dependency}\n${await readFile(`node_modules/${dependency}/LICENSE`, "utf8")}`);
@@ -83,7 +80,13 @@ for (const [name, recipe] of Object.entries(recipes)) {
   const banner = `/*!\n${notices.join("\n")}*/`;
   const module = await output(name, "js", await javascript(recipe.entry, "es", banner));
   const css = [];
-  for (const source of recipe.css ?? []) css.push(await output(name, "css", await readFile(source)));
+  for (const source of recipe.css ?? []) {
+    const stylesheet = (await readFile(source, "utf8")).replace(/var\((--icon-[a-z0-9-]+)\)/g, (_, property) => {
+      if (!iconUrls.has(property)) throw new Error(`Unknown catalog icon in ${source}: ${property}`);
+      return `url("${iconUrls.get(property)}")`;
+    });
+    css.push(await output(name, "css", stylesheet));
+  }
   manifest.bundles[name] = { module, css };
   if (recipe.legacy) {
     const legacy = recipe.legacy;
