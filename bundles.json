@@ -1,0 +1,12 @@
+{
+  "markdown-editor": {
+    "entry": "src/markdown-editor/index.js",
+    "css": ["src/markdown-editor/editor.css"],
+    "licenses": ["lexical", "@preact/signals-core", "heroicons"],
+    "legacy": { "entry": "src/markdown-editor/legacy.js", "global": "TtrekMarkdown", "file": "markdown-editor.bundle.js", "css": "editor.css" }
+  },
+  "stripe-js": {
+    "entry": "src/stripe-js.js",
+    "licenses": ["@stripe/stripe-js"]
+  }
+}

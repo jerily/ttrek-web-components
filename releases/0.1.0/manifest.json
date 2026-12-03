@@ -1,0 +1,18 @@
+{
+  "bundles": {
+    "markdown-editor": {
+      "module": "markdown-editor.04c146379c0f1bf6.js",
+      "css": [
+        "markdown-editor.dbd686d1314ed8b8.css"
+      ]
+    },
+    "stripe-js": {
+      "module": "stripe-js.cd0b53b816fc9db6.js",
+      "css": []
+    }
+  },
+  "legacy": {
+    "markdown-editor.bundle.js": "markdown-editor-classic.8b9e0882382c448d.js",
+    "editor.css": "markdown-editor.dbd686d1314ed8b8.css"
+  }
+}
