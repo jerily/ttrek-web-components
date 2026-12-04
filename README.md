@@ -33,6 +33,6 @@ Use the built-in `icons/inline` widget to render the SVG directly in HTML. Colle
 
 Open the pages under `docs/` for usage examples. The generator lists each manual and its authored assets through `package_info ttrek-web-components`.
 
-## Building an image
+## Building and installing the catalog
 
-Install this package into the image definition. The ttrek.ai image builder runs npm and Rollup against the installed recipes and lockfile, then stages browser assets under `share/ttrek-web-components/`. Give each bundle an npm workspace in `assets/<bundle>/package.json` and declare its dependencies there. Register its entry, stylesheets, and usage manual in `bundles.json`. The builder runs Rollup independently for each JavaScript entry using its workspace and the shared lockfile. Standalone app downloads contain their selected prebuilt assets under `ttrek-export/components/`.
+Install this package with ttrek to build the catalog for an application or image. CMake uses Node.js and npm on the build host to install the locked dependencies in a temporary workspace and run Rollup. The package installs the resulting bundles, icon collections, and manifest under `share/ttrek-web-components/` in the installation prefix. Apps read these files at runtime. Give each bundle an npm workspace in `assets/<bundle>/package.json` and declare its dependencies there. Register its entry, stylesheets, and usage manual in `bundles.json`. The builder runs Rollup independently for each JavaScript entry using its workspace and the shared lockfile. Standalone app downloads contain their selected prebuilt assets under `ttrek-export/components/`.

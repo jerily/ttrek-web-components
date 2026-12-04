@@ -1,6 +1,6 @@
 {
   "name": "ttrek-web-components",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "license": "MIT",
   "description": "Prebuilt vanilla JavaScript modules and stylesheets for ttrek web applications.",
   "dependencies": {
@@ -11,6 +11,7 @@
     "default": [
       {"cmd": "cd"},
       {"cmd": "cmake_config", "options": [{"name": "BUILD_TESTING", "value": "OFF"}]},
+      {"cmd": "cmake_make"},
       {"cmd": "cmake_install", "config": "Release"}
     ]
   }
