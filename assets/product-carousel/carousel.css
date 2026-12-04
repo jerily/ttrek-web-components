@@ -12,7 +12,7 @@ ttrek-product-carousel > img {
 }
 ttrek-product-carousel[data-enhanced] {
   display: grid;
-  grid-template: "slide" auto "controls" auto "thumbnails" auto / minmax(0, 1fr);
+  grid-template: "slide slide" auto "controls controls" auto "thumbnails thumbnails" auto / auto minmax(0, 1fr);
 }
 ttrek-product-carousel[data-enhanced] > img {
   grid-area: slide;
@@ -26,6 +26,14 @@ ttrek-product-carousel[data-swipe] > img,
 ttrek-product-carousel[data-swipe] .carousel-enlarge,
 ttrek-product-carousel[data-swipe] dialog > img { touch-action: pan-y pinch-zoom; }
 ttrek-product-carousel [hidden] { display: none !important; }
+ttrek-product-carousel .carousel-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 ttrek-product-carousel button {
   min-height: 2.75rem;
   min-width: 2.75rem;
@@ -69,7 +77,33 @@ ttrek-product-carousel .carousel-enlarge span {
   box-shadow: 0 1px 5px #0002;
 }
 ttrek-product-carousel .carousel-enlarge span::before { content: ""; display: inline-block; width: 1.1rem; height: 1.1rem; background: currentColor; mask: var(--icon-lucide-expand) center / contain no-repeat; }
+ttrek-product-carousel .carousel-enlarge span:empty { padding: .5rem; }
 ttrek-product-carousel .carousel-enlarge:is(:hover, :focus-visible) span { background: #182121; }
+ttrek-product-carousel .carousel-arrows {
+  grid-area: slide;
+  z-index: 2;
+  align-self: center;
+  display: flex;
+  justify-content: space-between;
+  margin-inline: .5rem;
+  pointer-events: none;
+}
+ttrek-product-carousel .carousel-arrows button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--carousel-accent, #315c80);
+  pointer-events: auto;
+}
+ttrek-product-carousel .carousel-arrows button::before {
+  content: "";
+  width: 1.25rem;
+  height: 1.25rem;
+  background: currentColor;
+  mask: var(--icon-lucide-chevron-left) center / contain no-repeat;
+}
+ttrek-product-carousel .carousel-arrows .carousel-next::before { mask-image: var(--icon-lucide-chevron-right); }
+ttrek-product-carousel .carousel-arrows:dir(rtl) button::before { transform: scaleX(-1); }
 ttrek-product-carousel .carousel-controls {
   grid-area: controls;
   display: grid;
@@ -143,13 +177,15 @@ ttrek-product-carousel .carousel-rotation::before {
 ttrek-product-carousel .carousel-rotation[data-playing="true"]::before {
   mask-image: var(--icon-lucide-pause);
 }
-@container product-carousel (max-width: 26rem) {
-  .carousel-rotation span { display: none; }
-}
+ttrek-product-carousel .carousel-rotation { width: 2.75rem; padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   ttrek-product-carousel .carousel-dot::after { transition: none; }
 }
 @media (forced-colors: active) {
+  ttrek-product-carousel :is(.carousel-arrows button, .carousel-rotation, .carousel-enlarge span)::before {
+    background: ButtonText;
+    forced-color-adjust: none;
+  }
   ttrek-product-carousel .carousel-dot::after { background: ButtonText; forced-color-adjust: none; }
   ttrek-product-carousel .carousel-dot[aria-pressed="true"]::after { background: Highlight; }
 }
@@ -159,6 +195,21 @@ ttrek-product-carousel .carousel-thumbnails {
   flex-wrap: wrap;
   gap: .45rem;
   padding-block: .4rem;
+}
+@container product-carousel (min-width: 32rem) {
+  ttrek-product-carousel[data-vertical-thumbnails] > :is(img, .carousel-enlarge, .carousel-arrows, .carousel-controls) {
+    grid-column: 2;
+  }
+  ttrek-product-carousel[data-vertical-thumbnails] > .carousel-thumbnails {
+    grid-area: 1 / 1;
+    flex-flow: column nowrap;
+    contain: size;
+    width: 5.5rem;
+    box-sizing: border-box;
+    padding: .3rem;
+    overflow-y: auto;
+  }
+  ttrek-product-carousel[data-vertical-thumbnails] .carousel-thumbnail { flex: none; }
 }
 ttrek-product-carousel .carousel-thumbnail {
   width: 4rem;
@@ -191,7 +242,12 @@ ttrek-product-carousel dialog {
   color: var(--carousel-ink, #242a30);
 }
 ttrek-product-carousel dialog::backdrop { background: #101418de; }
+ttrek-product-carousel dialog[open] {
+  display: grid;
+  grid-template: "slide" auto "controls" auto / minmax(0, 1fr);
+}
 ttrek-product-carousel dialog > img {
+  grid-area: slide;
   display: block;
   width: 100%;
   height: auto;

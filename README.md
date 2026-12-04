@@ -17,7 +17,7 @@ Declare `product-carousel` in `assetBundles`, call `asset use product-carousel` 
 </ttrek-product-carousel>
 ```
 
-`show_thumbnails`, `show_dots`, `enable_swipe`, `enable_autorotate`, and `enable_lightbox` default to `true`. Set an attribute to `"false"` or assign the corresponding boolean property to disable it. Dots and horizontal touch or pen swipes select photos in both the gallery and the lightbox. Manual selection pauses the slideshow. The default rotation interval is 5000 ms. Use ordinary `srcset` and `sizes` for available sizes, or `data-srcset` for renditions that may still be processing. The element uses the original as a fallback and loads the large image when the lightbox opens.
+The carousel starts with horizontal thumbnails, navigation arrows in both views, and icon-only enlarge and pause/play buttons. Set `show_count="true"` to display the photo position. The guide covers every setting, localized label, and image source. [Product carousel guide](docs/product-carousel.md)
 
 Style the element in the consuming app with `--carousel-accent`, `--carousel-dot`, `--carousel-border`, `--carousel-ink`, `--carousel-surface`, `--carousel-radius`, and `--carousel-aspect-ratio`. The same properties apply inside its dialog. Set them on `ttrek-product-carousel dialog` for a distinct lightbox palette.
 

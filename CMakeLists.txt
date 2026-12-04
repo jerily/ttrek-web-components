@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.18)
-project(ttrek-web-components VERSION 0.1.4 LANGUAGES NONE)
+project(ttrek-web-components VERSION 0.1.5 LANGUAGES NONE)
 set(PACKAGE_DIR "lib/ttrek-web-components${PROJECT_VERSION}")
 install(FILES pkgIndex.tcl app.json LICENSE README.md bundles.json package.json package-lock.json build.mjs DESTINATION "${PACKAGE_DIR}")
 install(DIRECTORY library assets docs DESTINATION "${PACKAGE_DIR}" PATTERN "node_modules" EXCLUDE)

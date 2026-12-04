@@ -172,4 +172,4 @@ proc ::ttrek::web::components::asset {filename} {
     dict create type $mime body [read_bytes [file join $root $filename]]
 }
 
-package provide ttrek-web-components 0.1.4
+package provide ttrek-web-components 0.1.5

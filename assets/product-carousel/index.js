@@ -3,6 +3,7 @@ import { onSwipe } from "./swipe.js";
 const defaults = {
   choose: "Choose a photo", play: "Play slideshow", pause: "Pause slideshow",
   enlarge: "Enlarge photo", close: "Close", photo: "Show photo {number}", gallery: "Product photos",
+  previous: "Previous photo", next: "Next photo",
 };
 
 function button(className, label, action, text = label) {
@@ -16,8 +17,9 @@ function button(className, label, action, text = label) {
   return control;
 }
 
-function enabled(element, name) {
-  return !["false", "0", "no", "off"].includes(element.getAttribute(name)?.trim().toLowerCase());
+function enabled(element, name, fallback = true) {
+  const value = element.getAttribute(name);
+  return value === null ? fallback : !["false", "0", "no", "off"].includes(value.trim().toLowerCase());
 }
 
 function dotGroup(label) {
@@ -37,10 +39,23 @@ function useOriginal(image) {
 }
 
 export class ProductCarousel extends HTMLElement {
-  static observedAttributes = ["show_thumbnails", "show_dots", "enable_swipe", "enable_autorotate", "enable_lightbox", "autorotate_interval_ms"];
+  static observedAttributes = [
+    "show_thumbnails", "thumbnail_orientation", "show_dots", "show_count", "show_arrows", "show_enlarge_text",
+    "enable_swipe", "enable_autorotate", "enable_lightbox", "autorotate_interval_ms",
+  ];
 
   get show_thumbnails() { return enabled(this, "show_thumbnails"); }
   set show_thumbnails(value) { this.setAttribute("show_thumbnails", value); }
+  get thumbnail_orientation() {
+    return this.getAttribute("thumbnail_orientation")?.trim().toLowerCase() === "vertical" ? "vertical" : "horizontal";
+  }
+  set thumbnail_orientation(value) { this.setAttribute("thumbnail_orientation", value); }
+  get show_count() { return enabled(this, "show_count", false); }
+  set show_count(value) { this.setAttribute("show_count", value); }
+  get show_arrows() { return enabled(this, "show_arrows"); }
+  set show_arrows(value) { this.setAttribute("show_arrows", value); }
+  get show_enlarge_text() { return enabled(this, "show_enlarge_text", false); }
+  set show_enlarge_text(value) { this.setAttribute("show_enlarge_text", value); }
   get show_dots() { return enabled(this, "show_dots"); }
   set show_dots(value) { this.setAttribute("show_dots", value); }
   get enable_swipe() { return enabled(this, "enable_swipe"); }
@@ -57,6 +72,16 @@ export class ProductCarousel extends HTMLElement {
 
   label(key) {
     return this.getAttribute("data-label-" + key) || defaults[key];
+  }
+
+  arrowControls() {
+    const arrows = document.createElement("div");
+    arrows.className = "carousel-arrows";
+    arrows.append(
+      button("carousel-previous", this.label("previous"), () => this.choose(this.index - 1), ""),
+      button("carousel-next", this.label("next"), () => this.choose(this.index + 1), ""),
+    );
+    return arrows;
   }
 
   connectedCallback() {
@@ -88,9 +113,7 @@ export class ProductCarousel extends HTMLElement {
       this.playing = !this.playing;
       this.playAtControl = this.playing;
       this.update();
-    });
-    this.rotationLabel = document.createElement("span");
-    this.rotation.replaceChildren(this.rotationLabel);
+    }, "");
     this.count = document.createElement("span");
     this.count.className = "carousel-count";
     this.count.setAttribute("aria-atomic", "true");
@@ -102,13 +125,14 @@ export class ProductCarousel extends HTMLElement {
       this.dialog.showModal();
       this.update();
     });
-    const caption = document.createElement("span");
-    caption.textContent = this.label("enlarge");
-    this.enlarge.replaceChildren(caption);
+    this.caption = document.createElement("span");
+    this.enlarge.replaceChildren(this.caption);
+    this.arrows = this.arrowControls();
 
     this.dialog = document.createElement("dialog");
     this.dialog.setAttribute("aria-label", this.getAttribute("aria-label") || this.label("gallery"));
     this.large = document.createElement("img");
+    this.largeArrows = this.arrowControls();
     const bar = document.createElement("div");
     bar.className = "carousel-controls";
     this.largeDots = dotGroup(this.label("choose"));
@@ -118,13 +142,13 @@ export class ProductCarousel extends HTMLElement {
     const close = button("carousel-close", this.label("close"), () => this.dialog.close());
     close.autofocus = true;
     bar.append(this.largeCount, this.largeDots, close);
-    this.dialog.append(this.large, bar);
+    this.dialog.append(this.large, this.largeArrows, bar);
     this.dialog.addEventListener("close", () => {
       this.large.removeAttribute("src");
       if (!this.enlarge.hidden) this.enlarge.focus();
       this.schedule();
     }, options);
-    this.append(this.enlarge, this.controls, this.thumbnails, this.dialog);
+    this.append(this.enlarge, this.arrows, this.controls, this.thumbnails, this.dialog);
 
     this.addEventListener("error", event => {
       if (event.target instanceof HTMLImageElement) useOriginal(event.target);
@@ -132,6 +156,10 @@ export class ProductCarousel extends HTMLElement {
     this.addEventListener("keydown", event => {
       if (event.altKey || event.ctrlKey || event.metaKey || this.slides.length < 2) return;
       const positions = { ArrowLeft: this.index - 1, ArrowRight: this.index + 1, Home: 0, End: this.slides.length - 1 };
+      if (this.thumbnails.contains(event.target) && window.getComputedStyle(this.thumbnails).flexDirection === "column") {
+        positions.ArrowUp = this.index - 1;
+        positions.ArrowDown = this.index + 1;
+      }
       if (!Object.hasOwn(positions, event.key)) return;
       event.preventDefault();
       this.choose(positions[event.key]);
@@ -165,18 +193,22 @@ export class ProductCarousel extends HTMLElement {
     }, options);
     this.observer = new MutationObserver(() => this.readSlides());
     this.observer.observe(this, { childList: true });
+    this.thumbnailResize = new window.ResizeObserver(() => this.revealThumbnail());
+    this.thumbnailResize.observe(this.thumbnails);
     this.readSlides();
   }
 
   disconnectedCallback() {
     this.events.abort();
     this.observer.disconnect();
+    this.thumbnailResize.disconnect();
     clearTimeout(this.timer);
     if (this.dialog.open) this.dialog.close();
     for (const slide of this.slides) slide.hidden = false;
-    for (const node of [this.enlarge, this.controls, this.thumbnails, this.dialog]) node.remove();
+    for (const node of [this.enlarge, this.arrows, this.controls, this.thumbnails, this.dialog]) node.remove();
     this.removeAttribute("data-enhanced");
     this.removeAttribute("data-swipe");
+    this.removeAttribute("data-vertical-thumbnails");
     if (this.addedTabStop) this.removeAttribute("tabindex");
     this.slides = null;
   }
@@ -236,12 +268,23 @@ export class ProductCarousel extends HTMLElement {
     this.update();
   }
 
+  revealThumbnail() {
+    const strip = this.thumbnails;
+    if (!this.hasAttribute("data-vertical-thumbnails") || strip.scrollHeight <= strip.clientHeight) return;
+    const bounds = strip.getBoundingClientRect();
+    const thumb = strip.children[this.index].getBoundingClientRect();
+    // Scroll only the strip, including during automatic rotation on an offscreen gallery.
+    if (thumb.top < bounds.top) strip.scrollTop += thumb.top - bounds.top;
+    else if (thumb.bottom > bounds.bottom) strip.scrollTop += thumb.bottom - bounds.bottom;
+  }
+
   update() {
     const multiple = this.slides.length > 1;
     const selected = this.slides[this.index];
     this.toggleAttribute("data-swipe", multiple && this.enable_swipe);
+    this.toggleAttribute("data-vertical-thumbnails", multiple && this.show_thumbnails && this.thumbnail_orientation === "vertical");
     // Keep a keyboard entry point when the page disables every visible control.
-    const needsTabStop = multiple && !(this.show_dots || this.show_thumbnails || this.enable_autorotate || this.enable_lightbox);
+    const needsTabStop = multiple && !(this.show_arrows || this.show_dots || this.show_thumbnails || this.enable_autorotate || this.enable_lightbox);
     if (needsTabStop && !this.hasAttribute("tabindex")) {
       this.tabIndex = 0;
       this.addedTabStop = true;
@@ -257,16 +300,24 @@ export class ProductCarousel extends HTMLElement {
       });
     }
     this.controls.hidden = !multiple;
+    this.controls.classList.toggle("carousel-visually-hidden", !this.show_count && !this.show_dots && !this.enable_autorotate);
+    for (const count of [this.count, this.largeCount]) {
+      count.classList.toggle("carousel-visually-hidden", !this.show_count);
+    }
+    this.arrows.hidden = this.largeArrows.hidden = !multiple || !this.show_arrows;
     this.thumbnails.hidden = !multiple || !this.show_thumbnails;
     this.dots.hidden = this.largeDots.hidden = !multiple || !this.show_dots;
     this.enlarge.hidden = !selected || !this.enable_lightbox;
+    this.caption.textContent = this.show_enlarge_text ? this.label("enlarge") : "";
     this.rotation.hidden = !this.enable_autorotate;
     const rotationLabel = this.label(this.playing ? "pause" : "play");
-    this.rotationLabel.textContent = rotationLabel;
     this.rotation.dataset.playing = String(this.playing);
     this.rotation.title = rotationLabel;
     this.rotation.setAttribute("aria-label", rotationLabel);
-    this.count.textContent = selected ? `${this.index + 1} / ${this.slides.length}` : "";
+    this.revealThumbnail();
+    this.schedule();
+    const position = selected ? `${this.index + 1} / ${this.slides.length}` : "";
+    if (this.count.textContent !== position) this.count.textContent = position;
     if (this.dialog.open) {
       if (this.enlarge.hidden) {
         this.dialog.close();
@@ -277,10 +328,9 @@ export class ProductCarousel extends HTMLElement {
         this.large.referrerPolicy = selected.referrerPolicy;
         if (this.large.getAttribute("src") !== source) this.large.src = source;
         this.largeCount.hidden = !multiple;
-        this.largeCount.textContent = this.count.textContent;
+        if (this.largeCount.textContent !== position) this.largeCount.textContent = position;
       }
     }
-    this.schedule();
   }
 
   schedule() {

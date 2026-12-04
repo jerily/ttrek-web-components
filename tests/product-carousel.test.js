@@ -9,6 +9,8 @@ for (const name of ["document", "HTMLElement", "HTMLImageElement", "customElemen
 globalThis.window = window;
 const motion = new window.EventTarget();
 window.matchMedia = () => motion;
+// Layout and resize notifications are exercised in a browser.
+window.ResizeObserver = class { observe() {} disconnect() {} };
 // jsdom supplies dialog elements and focus events but leaves native modal methods to browsers.
 window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
 window.HTMLDialogElement.prototype.close = function () {
@@ -29,7 +31,7 @@ afterEach(() => {
   motion.matches = false;
 });
 
-test("the switches default on and update independently on a connected gallery", () => {
+test("the navigation and playback switches default on and update independently on a connected gallery", () => {
   const element = gallery();
   assert.deepEqual([element.show_thumbnails, element.enable_autorotate, element.enable_lightbox], [true, true, true]);
   assert.equal(element.autorotate_interval_ms, 5000);
@@ -51,16 +53,81 @@ test("the switches default on and update independently on a connected gallery", 
   assert.equal(element.querySelectorAll(".carousel-thumbnail").length, 3);
 });
 
+test("presentation settings update both views in place and restore their defaults when removed", () => {
+  const element = gallery('data-label-enlarge="Agrandir" data-label-previous="Précédente" data-label-next="Suivante"');
+  const opener = element.querySelector(".carousel-enlarge");
+  const dialog = element.querySelector("dialog");
+  const counts = [...element.querySelectorAll(".carousel-count")];
+  const arrows = [...element.querySelectorAll(".carousel-arrows")];
+  const strip = element.querySelector(".carousel-thumbnails");
+  const rotation = element.querySelector(".carousel-rotation");
+  assert.deepEqual([element.show_count, element.show_enlarge_text, element.show_arrows, element.thumbnail_orientation],
+    [false, false, true, "horizontal"]);
+  assert.ok(counts.every(count => count.classList.contains("carousel-visually-hidden")));
+  assert.equal(opener.textContent, "");
+  assert.equal(opener.getAttribute("aria-label"), "Agrandir");
+  assert.equal(arrows.length, 2);
+  assert.ok(arrows.every(group => !group.hidden && group.firstChild.title === "Précédente" && group.lastChild.title === "Suivante"));
+  arrows[0].firstChild.click();
+  assert.equal(dialog.open, false);
+  assert.equal(counts[0].textContent, "3 / 3");
+  assert.equal(rotation.title, "Play slideshow");
+  assert.equal(counts[0].getAttribute("aria-live"), "polite");
+  opener.click();
+  element.setAttribute("show_count", "");
+  element.show_enlarge_text = true;
+  element.thumbnail_orientation = "vertical";
+  assert.ok(element.hasAttribute("data-vertical-thumbnails"));
+  assert.ok(counts.every(count => !count.classList.contains("carousel-visually-hidden") && count.textContent === "3 / 3"));
+  assert.equal(opener.textContent, "Agrandir");
+  arrows[1].lastChild.click();
+  assert.equal(dialog.querySelector("img").alt, "Photo 1");
+  assert.equal(strip.firstChild.getAttribute("aria-pressed"), "true");
+  element.show_arrows = false;
+  assert.ok(arrows.every(group => group.hidden));
+  element.setAttribute("show_enlarge_text", "off");
+  assert.equal(opener.textContent, "");
+  element.removeAttribute("show_arrows");
+  element.removeAttribute("show_count");
+  element.thumbnail_orientation = "unexpected";
+  assert.equal(element.thumbnail_orientation, "horizontal");
+  assert.equal(element.hasAttribute("data-vertical-thumbnails"), false);
+  assert.ok(arrows.every(group => !group.hidden));
+  assert.ok(counts.every(count => count.classList.contains("carousel-visually-hidden") && count.textContent === "1 / 3"));
+  assert.ok(dialog.open);
+});
+
+test("the controls row collapses and keyboard navigation remains available with only arrows or no controls", () => {
+  const element = gallery('show_thumbnails="false" thumbnail_orientation="vertical" show_dots="false" enable_autorotate="false" enable_lightbox="false"');
+  const controls = element.querySelector(".carousel-controls");
+  assert.ok(controls.classList.contains("carousel-visually-hidden"));
+  assert.equal(element.hasAttribute("data-vertical-thumbnails"), false);
+  assert.equal(element.hasAttribute("tabindex"), false);
+  element.show_arrows = false;
+  assert.equal(element.tabIndex, 0);
+  element.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+  assert.equal(controls.querySelector(".carousel-count").textContent, "2 / 3");
+  element.show_count = true;
+  assert.equal(controls.classList.contains("carousel-visually-hidden"), false);
+  assert.equal(element.tabIndex, 0);
+  element.removeAttribute("show_arrows");
+  assert.equal(element.hasAttribute("tabindex"), false);
+});
+
 test("empty, single and dynamically populated galleries have the appropriate controls", async () => {
   const element = gallery("", 0);
+  const arrows = [...element.querySelectorAll(".carousel-arrows")];
+  assert.ok(arrows.every(group => group.hidden));
   assert.ok(element.querySelector(".carousel-enlarge").hidden);
   element.append(document.createElement("img"));
   await Promise.resolve();
   assert.ok(element.querySelector(".carousel-controls").hidden);
   assert.equal(element.querySelector(".carousel-enlarge").hidden, false);
+  assert.ok(arrows.every(group => group.hidden));
   element.append(document.createElement("img"));
   await Promise.resolve();
   assert.equal(element.querySelectorAll(".carousel-thumbnail").length, 2);
+  assert.ok(arrows.every(group => !group.hidden));
   element.remove();
   assert.equal(element.querySelectorAll("[hidden], button, dialog").length, 0);
   document.body.append(element);
@@ -157,13 +224,19 @@ test("a missing slide, thumbnail or large rendition falls back to its original",
 test("rotation wraps, waits during interaction, honors reduced motion and releases timers on removal", t => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   motion.matches = true;
-  const element = gallery('autorotate_interval_ms="2500"');
+  const element = gallery('autorotate_interval_ms="2500" data-label-play="Lecture" data-label-pause="Pause"');
   const count = element.querySelector(".carousel-count");
   const rotation = element.querySelector(".carousel-rotation");
-  assert.equal(rotation.textContent, "Play slideshow");
+  assert.equal(rotation.textContent, "");
+  assert.equal(rotation.getAttribute("aria-label"), "Lecture");
+  assert.equal(rotation.dataset.playing, "false");
   t.mock.timers.tick(2500);
   assert.equal(count.textContent, "1 / 3");
   rotation.click();
+  assert.equal(rotation.textContent, "");
+  assert.equal(rotation.title, "Pause");
+  assert.equal(rotation.getAttribute("aria-label"), "Pause");
+  assert.equal(rotation.dataset.playing, "true");
   t.mock.timers.tick(2500);
   assert.equal(count.textContent, "2 / 3");
   element.querySelector(".carousel-dot").focus();
