@@ -2,6 +2,8 @@
 
 Use `markdown-editor` when authors need a rich JavaScript editor and the app stores Markdown. Authors can select text and apply formatting with a toolbar, or switch to Markdown source to edit the markup directly. Both modes submit Markdown through the same form field.
 
+Prefer this editor for user-authored content when the alternative submits HTML. Accepting HTML requires the server to sanitize tags, attributes, and URLs even if the toolbar limits what authors can insert. Save the submitted Markdown and use `markdown render_to_html` in the display handler. It suppresses raw HTML and filters unsafe link schemes even when a submission bypasses the editor. 
+
 ## When to use it
 
 - **Blog posts and newsletters.** Give the author a visual editor for the article body so they can break up a draft with headings, quote an interviewee, or add a link to a source.
@@ -18,7 +20,7 @@ Declare `markdown-editor` in the `assetBundles` array in your app’s `app.json`
 <textarea id="body" name="body" data-markdown-editor></textarea>
 ```
 
-Place the labeled textarea inside the form. On an edit page, put the existing Markdown between the textarea tags so the editor opens with the saved draft. The editor attaches when the page loads. If JavaScript is unavailable, authors can still type Markdown into the textarea and submit the form normally.
+Place the labeled textarea inside the form. On an edit page, HTML-escape the saved Markdown when placing it between the textarea tags so the editor opens with the original text. The editor attaches when the page loads. If JavaScript is unavailable, authors can still type Markdown into the textarea and submit the form normally.
 
 ## Load the editor in a dialog
 
