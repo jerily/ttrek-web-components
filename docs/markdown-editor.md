@@ -1,15 +1,28 @@
 # Markdown editor
 
-Declare `markdown-editor` in `assetBundles`, call `asset use markdown-editor` in the page handler, and include `page-assets.jinja` in your layout head.
+Use `markdown-editor` when authors need a rich JavaScript editor and the app stores Markdown. Authors can select text and apply formatting with a toolbar, or switch to Markdown source to edit the markup directly. Both modes submit Markdown through the same form field.
+
+## When to use it
+
+- **Blog posts and newsletters.** Give the author a visual editor for the article body so they can break up a draft with headings, quote an interviewee, or add a link to a source.
+- **Wiki pages and how-to guides.** Let contributors organize a procedure into numbered steps, emphasize a prerequisite, or add a table of options.
+- **Forum posts and support tickets.** Use it for the message body when people need to quote an earlier reply, list steps to reproduce a problem, or link to a related discussion.
+- **Shop and marketplace listings.** Use it in the seller’s form for a product description with a feature list, care instructions, or a size table. Keep the product name and price in their own fields.
+
+## Add the editor to a form
+
+Declare `markdown-editor` in the `assetBundles` array in your app’s `app.json`. Call `asset use markdown-editor` in the page handler before rendering and include `{% include "page-assets.jinja" %}` once in the layout head.
 
 ```html
 <label for="body">Message</label>
 <textarea id="body" name="body" data-markdown-editor></textarea>
 ```
 
-The editor attaches to the textarea when the page loads. Submit the form to receive Markdown in the named field.
+Place the labeled textarea inside the form. On an edit page, put the existing Markdown between the textarea tags so the editor opens with the saved draft. The editor attaches when the page loads. If JavaScript is unavailable, authors can still type Markdown into the textarea and submit the form normally.
 
-For a dialog created after page load, use `asset resolve markdown-editor` to get its stylesheet URLs and module URL. Load the stylesheets, then initialize the textarea when the dialog opens:
+## Load the editor in a dialog
+
+For a dialog created after page load, use `asset resolve markdown-editor` to get its stylesheet URLs and module URL. Load the stylesheets, then initialize the textarea when the dialog opens.
 
 ```js
 const { setupMarkdownEditor } = await import(moduleUrl);
