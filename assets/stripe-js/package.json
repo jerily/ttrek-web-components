@@ -1,0 +1,9 @@
+{
+  "name": "@ttrek/stripe-js",
+  "private": true,
+  "type": "module",
+  "main": "./index.js",
+  "dependencies": {
+    "@stripe/stripe-js": "10.5.0"
+  }
+}

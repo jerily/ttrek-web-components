@@ -1,38 +1,38 @@
 {
   "product-carousel": {
-    "entry": "src/product-carousel/index.js",
-    "css": ["src/product-carousel/carousel.css"],
-    "licenses": []
+    "entry": "assets/product-carousel/index.js",
+    "css": [
+      "assets/product-carousel/carousel.css"
+    ],
+    "licenses": [],
+    "manual": "docs/product-carousel.md"
   },
   "markdown-editor": {
-    "entry": "src/markdown-editor/index.js",
+    "entry": "assets/markdown-editor/index.js",
     "css": [
-      "src/markdown-editor/editor.css"
+      "assets/markdown-editor/editor.css"
     ],
     "licenses": [
       "lexical",
       "@preact/signals-core",
       "heroicons"
     ],
-    "legacy": {
-      "entry": "src/markdown-editor/legacy.js",
-      "global": "TtrekMarkdown",
-      "file": "markdown-editor.bundle.js",
-      "css": "editor.css"
-    }
+    "manual": "docs/markdown-editor.md"
   },
   "stripe-js": {
-    "entry": "src/stripe-js.js",
+    "entry": "assets/stripe-js/index.js",
     "licenses": [
       "@stripe/stripe-js"
-    ]
+    ],
+    "manual": "docs/stripe-js.md"
   },
   "lucide-icons": {
     "collection": "lucide",
     "package": "lucide-static",
     "directories": {
       "": "icons"
-    }
+    },
+    "manual": "docs/lucide-icons.md"
   },
   "heroicons": {
     "collection": "heroicons",
@@ -42,6 +42,7 @@
       "20/solid": "20/solid",
       "24/outline": "24/outline",
       "24/solid": "24/solid"
-    }
+    },
+    "manual": "docs/heroicons.md"
   }
 }

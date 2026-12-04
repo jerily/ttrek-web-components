@@ -1,7 +1,6 @@
 package require tjson
 namespace eval ::ttrek::web::components {
-    variable releases [file join [file dirname [file dirname [file normalize [info script]]]] releases]
-    variable current 0.1.3
+    variable root [file normalize [file join [file dirname [info script]] .. .. .. share ttrek-web-components]]
     variable catalogs {}
 }
 
@@ -10,42 +9,83 @@ proc ::ttrek::web::components::read_bytes {file} {
     try {read $channel} finally {close $channel}
 }
 
-# Releases ship their earlier catalogs so a pinned app can keep its original bytes.
-proc ::ttrek::web::components::catalog {version} {
+# Catalogs are scoped by directory so two downloaded sites can share an interpreter.
+proc ::ttrek::web::components::catalog {} {
+    variable root
     variable catalogs
-    variable releases
-    if {[dict exists $catalogs $version]} {return [dict get $catalogs $version]}
-    if {![regexp {^[0-9]+\.[0-9]+\.[0-9]+$} $version] || ![file isfile [file join $releases $version manifest.json]]} {
-        error "Unknown component catalog version: $version"
-    }
-    set manifest [::tjson::json_to_simple [encoding convertfrom utf-8 [read_bytes [file join $releases $version manifest.json]]]]
+    if {[dict exists $catalogs $root]} {return [dict get $catalogs $root]}
+    set manifest [::tjson::json_to_simple [encoding convertfrom utf-8 [read_bytes [file join $root manifest.json]]]]
     set files {}
     dict for {name bundle} [dict get $manifest bundles] {
-        foreach file [concat [dict getdef $bundle module {}] [dict get $bundle css]] {dict set files $file 1}
+        foreach file [concat [dict getdef $bundle module {}] [dict get $bundle css]] {
+            if {![regexp {^[a-z0-9-]+[.][0-9a-f]{16}[.](css|js)$} $file] || ![file isfile [file join $root $file]]} {
+                error "Invalid or missing component asset: $file"
+            }
+            dict set files $file 1
+        }
+        foreach family [dict get $bundle collections] {
+            if {![dict exists $manifest collections $family]} {error "Missing component collection: $family"}
+        }
     }
-    foreach file [dict values [dict get $manifest legacy]] {dict set files $file 1}
+    dict for {family hash} [dict get $manifest collections] {
+        if {![regexp {^[a-z]+$} $family] || ![regexp {^[a-f0-9]{16}$} $hash] ||
+            ![file isfile [file join $root collections $family.$hash.json]]} {error "Invalid or missing icon collection: $family"}
+    }
     dict set manifest files $files
-    dict set catalogs $version $manifest
+    dict set catalogs $root $manifest
     return $manifest
 }
 
+proc ::ttrek::web::components::with_root {directory script} {
+    variable root
+    set previous $root
+    if {$directory ne {}} {set root $directory}
+    try {uplevel 1 $script} finally {set root $previous}
+}
+
 proc ::ttrek::web::components::with_version {version script} {
-    variable current
-    if {$version eq {}} {return [uplevel 1 $script]}
-    catalog $version
-    set previous $current
-    set current $version
-    try {uplevel 1 $script} finally {set current $previous}
+    if {$version ne {} && $version ne [dict get [catalog] version]} {error "Unknown component catalog version: $version"}
+    uplevel 1 $script
+}
+
+# Write the portable manifest and return only the files needed by this selection.
+proc ::ttrek::web::components::export_files {names manifestPath} {
+    variable root
+    set catalog [catalog]
+    set files {}
+    set selected {}
+    set collections {}
+    foreach name $names {
+        set bundle [dict get $catalog bundles $name]
+        set fields {}
+        foreach key {css collections} {
+            dict set fields $key [list L [lmap item [dict get $bundle $key] {list S $item}]]
+        }
+        if {[dict exists $bundle module]} {dict set fields module [list S [dict get $bundle module]]}
+        dict set selected $name [list M $fields]
+        foreach file [concat [dict getdef $bundle module {}] [dict get $bundle css]] {
+            dict set files $file [file join $root $file]
+        }
+        foreach family [dict get $bundle collections] {
+            set hash [dict get $catalog collections $family]
+            dict set collections $family [list S $hash]
+            set file collections/$family.$hash.json
+            dict set files $file [file join $root $file]
+        }
+    }
+    set manifest [list M [dict create version [list S [dict get $catalog version]] bundles [list M $selected] collections [list M $collections]]]
+    set stream [open $manifestPath wb]
+    try {puts -nonewline $stream [encoding convertto utf-8 [::tjson::typed_to_json $manifest]]} finally {close $stream}
+    dict set files manifest.json $manifestPath
+    return $files
 }
 
 proc ::ttrek::web::components::names {} {
-    variable current
-    dict keys [dict get [catalog $current] bundles]
+    dict keys [dict get [catalog] bundles]
 }
 
 proc ::ttrek::web::components::resolve {name} {
-    variable current
-    set manifest [catalog $current]
+    set manifest [catalog]
     if {![dict exists $manifest bundles $name]} {error "Unknown component bundle: $name"}
     set bundle [dict get $manifest bundles $name]
     set base /_ttrek/components
@@ -54,20 +94,15 @@ proc ::ttrek::web::components::resolve {name} {
     return $result
 }
 
-# Older app pins predate icon support. Use the first icon collection for their
-# native mounts while keeping their original bundle selection.
 proc ::ttrek::web::components::collections {} {
-    variable current
-    set manifest [catalog $current]
-    if {![dict exists $manifest collections]} {set manifest [catalog 0.1.1]}
-    dict get $manifest collections
+    dict get [catalog] collections
 }
 
 proc ::ttrek::web::components::icon_data {family hash} {
-    variable releases
+    variable root
     variable iconData
     if {![info exists iconData($family,$hash)]} {
-        set path [file join [file dirname $releases] collections $family.$hash.json]
+        set path [file join $root collections $family.$hash.json]
         set data [::tjson::json_to_simple [encoding convertfrom utf-8 [read_bytes $path]]]
         set iconData($family,$hash) [dict get $data icons]
     }
@@ -125,26 +160,16 @@ proc ::ttrek::web::components::icon_fields {templates fields} {
 }
 
 proc ::ttrek::web::components::asset {filename} {
-    variable releases
-    variable current
+    variable root
     if {[regexp {^([a-z]+)--([a-z0-9-]+)\.([a-f0-9]{16})\.svg$} $filename -> family stem hash]} {
         if {[dict getdef [collections] $family {}] eq $hash} {
             set svg [icon_svg $family/[string map {-- /} $stem]]
             return [dict create type image/svg+xml body [encoding convertto utf-8 $svg]]
         }
     }
-    if {![dict exists [catalog $current] files $filename]} {throw {TTREK COMPONENTS NOT_FOUND} "Unknown component asset"}
+    if {![dict exists [catalog] files $filename]} {throw {TTREK COMPONENTS NOT_FOUND} "Unknown component asset"}
     set mime [expr {[file extension $filename] eq ".css" ? "text/css" : "application/javascript"}]
-    dict create type $mime body [read_bytes [file join $releases $current $filename]]
+    dict create type $mime body [read_bytes [file join $root $filename]]
 }
 
-proc ::ttrek::web::components::legacy {filename} {
-    variable current
-    set manifest [catalog $current]
-    if {![dict exists $manifest legacy $filename]} {throw {TTREK COMPONENTS NOT_FOUND} "Unknown legacy component asset"}
-    set result [asset [dict get $manifest legacy $filename]]
-    if {[file extension $filename] eq ".js"} {dict set result type text/javascript}
-    return $result
-}
-
-package provide ttrek-web-components 0.1.3
+package provide ttrek-web-components 0.1.4

@@ -1,29 +1,29 @@
 package require tcltest
 namespace import ::tcltest::test
-lappend auto_path [file dirname [file dirname [file normalize [info script]]]]
+
 package require ttrek-web-components 0.1.0
+if {[llength $argv]} {set ::ttrek::web::components::root [file normalize [lindex $argv 0]]}
 test components-1 {resolve, serve and reject paths outside the built index} -body {
     set markdown [::ttrek::web::components::resolve markdown-editor]
     set stripe [::ttrek::web::components::resolve stripe-js]
     set module [::ttrek::web::components::asset [file tail [dict get $stripe module]]]
-    set classic [::ttrek::web::components::legacy markdown-editor.bundle.js]
     list [lsort [::ttrek::web::components::names]] [dict get $stripe css] [llength [dict get $markdown css]] \
-        [string match *loadStripe* [dict get $module body]] [string match *TtrekMarkdown* [dict get $classic body]] \
+        [string match *loadStripe* [dict get $module body]] \
         [catch {::ttrek::web::components::asset ../library/components.tcl} m options] [dict get $options -errorcode]
-} -result {{heroicons lucide-icons markdown-editor product-carousel stripe-js} {} 1 1 1 1 {TTREK COMPONENTS NOT_FOUND}}
+} -result {{heroicons lucide-icons markdown-editor product-carousel stripe-js} {} 1 1 1 {TTREK COMPONENTS NOT_FOUND}}
 test components-2 {an unsupported pin must not silently change a revision's assets} -body {
     catch {::ttrek::web::components::with_version 42.0.0 {error unreachable}} message
     list $message [llength [::ttrek::web::components::names]]
 } -result {{Unknown component catalog version: 42.0.0} 5}
-test carousel-1 {the new release serves the carousel module and CSS while existing pins keep their catalog} -body {
+test carousel-1 {the new release serves the carousel module and CSS from the current catalog} -body {
     set bundle [::ttrek::web::components::resolve product-carousel]
     set result {}
     foreach url [concat [dict get $bundle module] [dict get $bundle css]] {
         set asset [::ttrek::web::components::asset [file tail $url]]
         lappend result [dict get $asset type] [string match *ttrek-product-carousel* [dict get $asset body]]
     }
-    lappend result [::ttrek::web::components::with_version 0.1.1 {catch {::ttrek::web::components::resolve product-carousel}}]
-} -result {application/javascript 1 text/css 1 1}
+    set result
+} -result {application/javascript 1 text/css 1}
 test icons-1 {CSS-only bundles and both upstream icon families} -body {
     set ok {}
     foreach name {lucide/calendar heroicons/16/solid/check heroicons/20/solid/check heroicons/24/outline/pencil-square heroicons/24/solid/check} {
@@ -38,11 +38,6 @@ test icons-1 {CSS-only bundles and both upstream icon families} -body {
         [catch {::ttrek::web::components::asset lucide--calendar.0000000000000000.svg}] \
         [catch {::ttrek::web::components::icon lucide/../LICENSE}]
 } -result {{1 1 1 1 1} 0 1 1 1 1}
-test icons-2 {the legacy editor pin retains its bundle inventory and the baseline icons} -body {
-    ::ttrek::web::components::with_version 0.1.0 {
-        list [lsort [::ttrek::web::components::names]] [string match *.svg [::ttrek::web::components::icon lucide/calendar]]
-    }
-} -result {{markdown-editor stripe-js} 1}
 test control-icons {editor and carousel styles request SVGs served by the active catalog} -body {
     set results {}
     foreach {bundle name} {markdown-editor heroicons/24/outline/bold product-carousel lucide/expand} {

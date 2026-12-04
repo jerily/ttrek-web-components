@@ -15,7 +15,7 @@ window.HTMLDialogElement.prototype.close = function () {
   this.open = false;
   this.dispatchEvent(new window.Event("close"));
 };
-await import("../src/product-carousel/index.js");
+await import("../assets/product-carousel/index.js");
 
 function gallery(attributes = "", number = 3) {
   const images = Array.from({ length: number }, (_, i) =>

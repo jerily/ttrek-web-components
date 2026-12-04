@@ -6,8 +6,8 @@ import { LinkNode } from "@lexical/link";
 import { ListNode, ListItemNode } from "@lexical/list";
 import { HeadingNode, QuoteNode } from "@lexical/rich-text";
 import { TableNode, TableRowNode, TableCellNode } from "@lexical/table";
-import { AttachmentImageNode, setupAttachmentImages } from "../src/markdown-editor/attachment-image.js";
-import { createTransformers, requiresSourceMode } from "../src/markdown-editor/markdown-format.js";
+import { AttachmentImageNode, setupAttachmentImages } from "../assets/markdown-editor/attachment-image.js";
+import { createTransformers, requiresSourceMode } from "../assets/markdown-editor/markdown-format.js";
 
 const url = "/handbook/files/read/file_123";
 const images = new Map([[url, "photo.png"]]);
@@ -152,7 +152,7 @@ test("the image picker inserts at the caret, edits existing embeds, and keeps fi
   assert.equal(feedback.hidden, false);
 });
 
-import { tokenPattern } from "../src/markdown-editor/placeholders.js";
+import { tokenPattern } from "../assets/markdown-editor/placeholders.js";
 
 test("declared placeholders are matched literally and clock escapes stay literal", () => {
   const tokens = ["%Y", "%m", "{amount}", "[a.b]", "%YY"];

@@ -1,0 +1,8 @@
+{
+  "name": "@ttrek/heroicons",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "heroicons": "2.2.0"
+  }
+}
