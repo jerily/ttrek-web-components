@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.18)
-project(ttrek-web-components VERSION 0.1.6 LANGUAGES NONE)
+project(ttrek-web-components VERSION 0.1.7 LANGUAGES NONE)
 find_program(NODE_EXECUTABLE node REQUIRED)
 find_program(NPM_EXECUTABLE npm REQUIRED)
 set(workspace "${CMAKE_CURRENT_BINARY_DIR}/npm-workspace")

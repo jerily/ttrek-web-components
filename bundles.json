@@ -19,6 +19,11 @@
     ],
     "manual": "docs/markdown-editor.md"
   },
+  "ufuzzy": {
+    "entry": "assets/ufuzzy/index.js",
+    "licenses": ["@leeoniya/ufuzzy"],
+    "manual": "docs/ufuzzy.md"
+  },
   "stripe-js": {
     "entry": "assets/stripe-js/index.js",
     "licenses": [
