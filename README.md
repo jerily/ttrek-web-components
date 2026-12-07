@@ -31,6 +31,8 @@ Use the built-in `icons/inline` widget to render the SVG directly in HTML. Colle
 
 ## Bundle manuals
 
+Use `drag-and-drop` for sortable selections, dashboard grids, and forms that move cards between lanes. [Drag and drop guide](docs/drag-and-drop.md)
+
 Use the `ufuzzy` bundle to filter a list of names in the browser. [uFuzzy guide](docs/ufuzzy.md)
 
 Open the pages under `docs/` for usage examples. The generator lists each manual and its authored assets through `package_info ttrek-web-components`.

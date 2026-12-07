@@ -1,4 +1,9 @@
 {
+  "drag-and-drop": {
+    "entry": "assets/drag-and-drop/index.js",
+    "licenses": ["@formkit/drag-and-drop"],
+    "manual": "docs/drag-and-drop.md"
+  },
   "product-carousel": {
     "entry": "assets/product-carousel/index.js",
     "css": [

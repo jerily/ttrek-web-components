@@ -10,11 +10,22 @@ test components-1 {resolve, serve and reject paths outside the built index} -bod
     list [lsort [::ttrek::web::components::names]] [dict get $stripe css] [llength [dict get $markdown css]] \
         [string match *loadStripe* [dict get $module body]] \
         [catch {::ttrek::web::components::asset ../library/components.tcl} m options] [dict get $options -errorcode]
-} -result {{heroicons lucide-icons markdown-editor product-carousel stripe-js ufuzzy} {} 1 1 1 {TTREK COMPONENTS NOT_FOUND}}
+} -result {{drag-and-drop heroicons lucide-icons markdown-editor product-carousel stripe-js ufuzzy} {} 1 1 1 {TTREK COMPONENTS NOT_FOUND}}
 test components-2 {an unsupported pin must not silently change a revision's assets} -body {
     catch {::ttrek::web::components::with_version 42.0.0 {error unreachable}} message
     list $message [llength [::ttrek::web::components::names]]
-} -result {{Unknown component catalog version: 42.0.0} 6}
+} -result {{Unknown component catalog version: 42.0.0} 7}
+test drag-and-drop-export {a selected export resolves and serves the licensed standalone module} -body {
+    set dir [::tcltest::makeDirectory drag-export]
+    set files [::ttrek::web::components::export_files drag-and-drop [file join $dir manifest.json]]
+    set name [file tail [dict get [::ttrek::web::components::resolve drag-and-drop] module]]
+    file copy [dict get $files $name] [file join $dir $name]
+    ::ttrek::web::components::with_root $dir {
+        set asset [::ttrek::web::components::asset $name]
+        list [::ttrek::web::components::names] [dict get $asset type] \
+            [string match {*@formkit/drag-and-drop*setupDropLists*} [dict get $asset body]]
+    }
+} -cleanup {::tcltest::removeDirectory drag-export} -result {drag-and-drop application/javascript 1}
 test carousel-1 {the new release serves the carousel module and CSS from the current catalog} -body {
     set bundle [::ttrek::web::components::resolve product-carousel]
     set result {}
