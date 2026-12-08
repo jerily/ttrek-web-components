@@ -31,6 +31,8 @@ Use the built-in `icons/inline` widget to render the SVG directly in HTML. Colle
 
 ## Bundle manuals
 
+Use `date-fns` when a page recalculates a due date or counts the calendar days between two dates as the user edits a form. [date-fns guide](docs/date-fns.md)
+
 Use `drag-and-drop` for sortable selections, dashboard grids, and forms that move cards between lanes. [Drag and drop guide](docs/drag-and-drop.md)
 
 Use the `ufuzzy` bundle to filter a list of names in the browser. [uFuzzy guide](docs/ufuzzy.md)

@@ -98,7 +98,8 @@ for (const [name, recipe] of Object.entries(recipes)) {
   const notices = [];
   for (const dependency of recipe.licenses) {
     const root = await dependencyRoot(workspace, dependency);
-    notices.push(`${dependency}\n${await readFile(`${root}/LICENSE`, "utf8")}`);
+    const license = (await readdir(root)).includes("LICENSE") ? "LICENSE" : "LICENSE.md";
+    notices.push(`${dependency}\n${await readFile(path.join(root, license), "utf8")}`);
   }
   const banner = `/*!\n${notices.join("\n")}*/`;
   const module = await output(name, "js", await javascript(workspace, recipe, banner));

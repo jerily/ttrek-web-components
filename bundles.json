@@ -1,4 +1,9 @@
 {
+  "date-fns": {
+    "entry": "assets/date-fns/index.js",
+    "licenses": ["date-fns"],
+    "manual": "docs/date-fns.md"
+  },
   "drag-and-drop": {
     "entry": "assets/drag-and-drop/index.js",
     "licenses": ["@formkit/drag-and-drop"],
