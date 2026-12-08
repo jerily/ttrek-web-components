@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { access, mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
 import { rollup } from "rollup";
+import commonjs from "@rollup/plugin-commonjs";
 import { nodeResolve } from "@rollup/plugin-node-resolve";
 
 const recipes = JSON.parse(await readFile("bundles.json"));
@@ -39,7 +40,7 @@ async function javascript(workspace, recipe, banner) {
   if (input !== path.resolve(recipe.entry)) throw new Error(`Entry mismatch for ${pkg.name}`);
   const build = await rollup({
     input,
-    plugins: [nodeResolve({ rootDir: workspace, browser: true, exportConditions: ["production"] })],
+    plugins: [nodeResolve({ rootDir: workspace, browser: true, exportConditions: ["production"] }), commonjs({ include: "**/clipboard/dist/clipboard.js" })],
     onwarn(warning, report) {
       if (warning.code === "UNRESOLVED_IMPORT") throw new Error(warning.message);
       report(warning);

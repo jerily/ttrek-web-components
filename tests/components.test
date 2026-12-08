@@ -10,11 +10,11 @@ test components-1 {resolve, serve and reject paths outside the built index} -bod
     list [lsort [::ttrek::web::components::names]] [dict get $stripe css] [llength [dict get $markdown css]] \
         [string match *loadStripe* [dict get $module body]] \
         [catch {::ttrek::web::components::asset ../library/components.tcl} m options] [dict get $options -errorcode]
-} -result {{date-fns drag-and-drop heroicons lucide-icons markdown-editor product-carousel stripe-js ufuzzy} {} 1 1 1 {TTREK COMPONENTS NOT_FOUND}}
+} -result {{clipboard date-fns drag-and-drop heroicons lucide-icons markdown-editor product-carousel stripe-js ufuzzy} {} 1 1 1 {TTREK COMPONENTS NOT_FOUND}}
 test components-2 {an unsupported pin must not silently change a revision's assets} -body {
     catch {::ttrek::web::components::with_version 42.0.0 {error unreachable}} message
     list $message [llength [::ttrek::web::components::names]]
-} -result {{Unknown component catalog version: 42.0.0} 8}
+} -result {{Unknown component catalog version: 42.0.0} 9}
 test drag-and-drop-export {a selected export resolves and serves the licensed standalone module} -body {
     set dir [::tcltest::makeDirectory drag-export]
     set files [::ttrek::web::components::export_files drag-and-drop [file join $dir manifest.json]]

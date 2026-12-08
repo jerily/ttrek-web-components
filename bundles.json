@@ -1,4 +1,9 @@
 {
+  "clipboard": {
+    "entry": "assets/clipboard/index.js",
+    "licenses": ["clipboard", "tiny-emitter"],
+    "manual": "docs/clipboard.md"
+  },
   "date-fns": {
     "entry": "assets/date-fns/index.js",
     "licenses": ["date-fns"],
