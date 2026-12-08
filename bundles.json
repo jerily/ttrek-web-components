@@ -4,6 +4,12 @@
     "licenses": ["clipboard", "tiny-emitter"],
     "manual": "docs/clipboard.md"
   },
+  "ui-blocks": {
+    "entry": "assets/ui-blocks/index.js",
+    "css": ["assets/ui-blocks/ui-blocks.css"],
+    "licenses": [],
+    "manual": "docs/ui-blocks.md"
+  },
   "date-fns": {
     "entry": "assets/date-fns/index.js",
     "licenses": ["date-fns"],

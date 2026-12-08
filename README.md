@@ -31,6 +31,10 @@ Use the built-in `icons/inline` widget to render the SVG directly in HTML. Colle
 
 ## Bundle manuals
 
+Load `ui-blocks` for a responsive sidebar, drawer, dialog, accordion, tabs, toast, dropdown menu, or searchable select. [UI blocks guide](docs/ui-blocks.md)
+
+Add `data-combobox` to a single-select when people need to search a long list, such as countries. The field still submits the selected option’s value. [Combobox guide](docs/ui-blocks.md#combobox)
+
 Place a clipboard button beside the record’s own ID on its detail page. Keep references on boards and in lists as text or links. [Clipboard guide](docs/clipboard.md)
 
 Use `date-fns` when a page recalculates a due date or counts the calendar days between two dates as the user edits a form. [date-fns guide](docs/date-fns.md)

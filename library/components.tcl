@@ -191,4 +191,4 @@ proc ::ttrek::web::components::browser_policy {page bundles formOrigins} {
     return [join $directives {; }]
 }
 
-package provide ttrek-web-components 0.1.12
+package provide ttrek-web-components 0.1.13

@@ -1,0 +1,6 @@
+{
+  "name": "@ttrek/ui-blocks",
+  "private": true,
+  "type": "module",
+  "main": "./index.js"
+}
