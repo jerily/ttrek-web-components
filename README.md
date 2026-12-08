@@ -31,7 +31,7 @@ Use the built-in `icons/inline` widget to render the SVG directly in HTML. Colle
 
 ## Bundle manuals
 
-Place a clipboard button beside visible support references, billing account IDs, and ticket numbers. [Clipboard guide](docs/clipboard.md)
+Place a clipboard button beside the record’s own ID on its detail page. Keep references on boards and in lists as text or links. [Clipboard guide](docs/clipboard.md)
 
 Use `date-fns` when a page recalculates a due date or counts the calendar days between two dates as the user edits a form. [date-fns guide](docs/date-fns.md)
 

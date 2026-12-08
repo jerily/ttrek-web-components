@@ -1,6 +1,6 @@
 # Copy a visible ID
 
-Show a clipboard icon beside an identifier someone may need to paste into a support request, billing lookup, or ticket search. Keep the complete reference visible so it can also be read over the phone. Use the same stored value that the receiving lookup accepts, including its prefix and hyphens. Keep decorative labels such as the leading `#` outside the element.
+Place the clipboard icon beside the record’s own identifier on its main detail page. For example, copy an order number from the order details, a billing reference from the billing account page, or a ticket number from the issue page. On Kanban cards, search results, activity feeds, and lists of related records, show the reference as text or a link to the detail page. Keep the complete reference visible so it can also be read over the phone. Use the same stored value that the receiving lookup accepts, including its prefix and hyphens. Keep decorative labels such as the leading `#` outside the element.
 
 Declare `"clipboard"` in the owning app or package’s `assetBundles`. Call `asset use clipboard` in the page handler when the layout includes `page-assets.jinja`. Wrap the displayed reference in the template.
 
