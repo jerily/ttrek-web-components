@@ -1,6 +1,76 @@
 # UI blocks
 
-Declare `"ui-blocks"` in `assetBundles`, call `asset use ui-blocks` in the page handler, and include `{% include "page-assets.jinja" %}` in the layout head. This loads one stylesheet and one browser module for all eight components. Add only the markup your page uses. Native Tcl pages can use `::ttrek::web::core::page_bundle $fields ui-blocks` with the same template and register the component route when mounting.
+Declare `"ui-blocks"` in `assetBundles`, call `asset use ui-blocks` in the page handler, and include `{% include "page-assets.jinja" %}` in the layout head. This loads one stylesheet and one browser module for the shared components. Add only the markup your page uses. Native Tcl pages can use `::ttrek::web::core::page_bundle $fields ui-blocks` with the same template and register the component route when mounting.
+
+## Button
+
+Use `data-button` on a native button for an action or on a link for navigation. The stylesheet supplies all button variants and sizes, including visible keyboard focus. Use one primary action per form and label it with the outcome.
+
+```html
+<button type="submit" data-button>Save address</button>
+<a href="/addresses" data-button="outline">Back to addresses</a>
+<button type="button" data-button="destructive" data-size="sm">Remove address</button>
+<button type="button" data-button="ghost" data-size="icon" aria-label="Close" data-ui-close>
+  <span aria-hidden="true">×</span>
+</button>
+```
+
+| Variant | Use |
+| --- | --- |
+| `default` or bare `data-button` | Main action, filled with the app accent |
+| `secondary` | Supporting action on a tinted surface |
+| `outline` | Supporting action with a visible border |
+| `ghost` | Quiet toolbar action |
+| `destructive` | Removal or another destructive action |
+| `link` | Action with the appearance of a text link |
+
+Set `data-size` to `xs`, `sm`, `default`, or `lg`. For square icon controls, use `icon-xs`, `icon-sm`, `icon`, or `icon-lg` and provide an accessible name. Use native `disabled` on buttons. For an unavailable link, omit its `href` and set `aria-disabled="true"`. Customize filled button contrast with `--ui-accent` and `--ui-on-accent`, or `--ui-destructive` and `--ui-on-destructive`.
+
+## Checkbox
+
+Use a checkbox for an independent on/off choice. Put `data-checkbox` on a native checkbox input and give it a label.
+
+```html
+<label><input type="checkbox" data-checkbox name="email_receipts" value="yes"> Email my receipts</label>
+```
+
+The label toggles the control, Space changes its state, and the form submits the value only while checked. Use native `checked`, `required`, and `disabled` as needed. For a “select all” control with a partial selection, set the input’s `indeterminate` JavaScript property to `true`. The control shows a dash until the user toggles it or the app clears the property.
+
+## Radio group
+
+Use `radio_group` for one choice among a few visible alternatives. Mark a fieldset with `data-radio-group`, name it with a legend, and give every radio in that group the same field name. Add `data-orientation="horizontal"` for a wrapping row. The browser handles tab and arrow keys, form reset, validation, and submission.
+
+```html
+<fieldset data-radio-group data-orientation="horizontal">
+  <legend>Receipt format</legend>
+  <label><input type="radio" name="format" value="pdf" checked> PDF</label>
+  <label><input type="radio" name="format" value="text"> Plain text</label>
+</fieldset>
+```
+
+### Choice Cards
+
+Use `data-layout="cards"` when each option needs a title and an explanation. The entire label selects the option, including the text and padding. The checked card has a tinted surface, accent border, and filled radio indicator. A separate outer ring shows keyboard focus. This follows the whole-label interaction in the [shadcn/ui Choice Card](https://ui.shadcn.com/docs/components/base/radio-group#choice-card).
+
+```html
+<fieldset data-radio-group data-layout="cards">
+  <legend>Delivery method</legend>
+  <label>
+    <span><strong id="delivery-standard">Standard delivery</strong>
+      <small id="delivery-standard-detail">Arrives in 3–5 working days.</small></span>
+    <input type="radio" name="delivery" value="standard" checked
+           aria-labelledby="delivery-standard" aria-describedby="delivery-standard-detail">
+  </label>
+  <label>
+    <span><strong id="delivery-express">Express delivery</strong>
+      <small id="delivery-express-detail">Arrives the next working day.</small></span>
+    <input type="radio" name="delivery" value="express"
+           aria-labelledby="delivery-express" aria-describedby="delivery-express-detail">
+  </label>
+</fieldset>
+```
+
+Cards stack vertically by default. Add `data-orientation="horizontal"` to lay them side by side where space permits. Disable an individual choice with `disabled` on its input, or disable all choices with `disabled` on the fieldset. To require an explicit choice, omit `checked` and add `required` to a radio. Keep IDs unique when rendering multiple groups.
 
 ## Combobox
 
@@ -157,7 +227,7 @@ const { showToast } = await import(moduleUrl);
 showToast("Address saved", { description: "You can use it at checkout." });
 ```
 
-Toasts announce their text politely and leave focus on the current task. Each has a dismiss button. The five-second timer pauses on hover or keyboard focus. Pass `duration` in milliseconds, or `0` for persistent feedback. Translate the close button with `dismissLabel`. The returned function dismisses that specific toast.
+Toasts announce their text politely and leave focus on the current task. Each has a dismiss button. The newest card sits in front, with up to two older card edges visible behind it. Hover over the stack, tab to a dismiss button, or tap the card body on a touchscreen to expand it. All timers pause while the stack is expanded and resume with their remaining time when you leave it. The default duration is five seconds. Pass `duration` in milliseconds, or `0` for persistent feedback. Translate the close button with `dismissLabel`. The returned function dismisses that specific toast.
 
 ## Dropdown menu
 

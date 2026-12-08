@@ -31,7 +31,7 @@ Use the built-in `icons/inline` widget to render the SVG directly in HTML. Colle
 
 ## Bundle manuals
 
-Load `ui-blocks` for a responsive sidebar, drawer, dialog, accordion, tabs, toast, dropdown menu, or searchable select. [UI blocks guide](docs/ui-blocks.md)
+Load `ui-blocks` for buttons, checkboxes, radio groups with Choice Cards, a responsive sidebar, drawer, dialog, accordion, tabs, toast, dropdown menu, or searchable select. [UI blocks guide](docs/ui-blocks.md)
 
 Add `data-combobox` to a single-select when people need to search a long list, such as countries. The field still submits the selected option’s value. [Combobox guide](docs/ui-blocks.md#combobox)
 

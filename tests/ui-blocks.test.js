@@ -137,9 +137,31 @@ test("dialog triggers target the named modal and dismiss only their own dialog",
 test("toasts render user text literally and dismiss independently", () => {
   const dismiss = ui.showToast("<Saved>", { duration: 0 });
   ui.showToast("Copied", { duration: 0, dismissLabel: "Fermer" });
-  assert.equal(document.querySelector(".ttrek-toast strong").textContent, "<Saved>");
+  assert.deepEqual(Array.from(document.querySelectorAll(".ttrek-toast strong"), title => title.textContent), ["Copied", "<Saved>"]);
   dismiss();
   assert.equal(document.querySelector(".ttrek-toast strong").textContent, "Copied");
   document.querySelector('[aria-label="Fermer"]').click();
   assert.equal(document.querySelectorAll(".ttrek-toast").length, 0);
+});
+
+test("expanding pauses the whole stack, including notifications added while reading", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  ui.showToast("First", { duration: 1000 });
+  const stack = document.querySelector("body > .ttrek-toasts");
+  stack.dispatchEvent(new window.Event("pointerenter"));
+  ui.showToast("Second", { duration: 1000 });
+  t.mock.timers.tick(5000);
+  assert.equal(stack.children.length, 2);
+
+  const close = stack.querySelector("button");
+  close.focus();
+  stack.dispatchEvent(new window.Event("pointerleave"));
+  assert.equal(stack.hasAttribute("data-expanded"), true);
+  t.mock.timers.tick(5000);
+  assert.equal(stack.children.length, 2);
+  close.blur();
+  await Promise.resolve();
+  assert.equal(stack.hasAttribute("data-expanded"), false);
+  t.mock.timers.tick(1001);
+  assert.equal(stack.children.length, 0);
 });
