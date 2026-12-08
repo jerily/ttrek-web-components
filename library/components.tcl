@@ -172,4 +172,23 @@ proc ::ttrek::web::components::asset {filename} {
     dict create type $mime body [read_bytes [file join $root $filename]]
 }
 
-package provide ttrek-web-components 0.1.11
+# App layouts support same-origin frames and blob image previews. Native pages
+# can use a narrower base policy while sharing the bundle's provider origins.
+proc ::ttrek::web::components::browser_policy {page bundles formOrigins} {
+    if {"stripe-js" ni $bundles} {return {}}
+    set frames {}
+    set images {'self' data:}
+    set directives {}
+    switch -- $page {
+        app {lappend frames 'self'; lappend images blob:}
+        native {lappend directives {frame-ancestors 'none'}}
+        default {error "Unknown page type for browser policy: $page"}
+    }
+    lappend directives {default-src 'self'} {script-src 'self' https://js.stripe.com https://*.js.stripe.com} \
+        {style-src 'self' 'unsafe-inline'} [list frame-src {*}$frames https://*.stripe.com https://*.stripe.network] \
+        {connect-src 'self' https://*.stripe.com https://*.stripe.network} \
+        [list img-src {*}$images https://*.stripe.com] {base-uri 'none'} [list form-action 'self' {*}$formOrigins]
+    return [join $directives {; }]
+}
+
+package provide ttrek-web-components 0.1.12
