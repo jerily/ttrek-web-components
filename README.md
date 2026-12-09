@@ -31,7 +31,7 @@ Use the built-in `icons/inline` widget to render the SVG directly in HTML. Colle
 
 ## Bundle manuals
 
-Load `ui-blocks` for buttons, checkboxes, radio groups with Choice Cards, a responsive sidebar, drawer, dialog, accordion, tabs, toast, dropdown menu, or searchable select. [UI blocks guide](docs/ui-blocks.md)
+Load `ui-blocks` for buttons, checkboxes, radio groups with Choice Cards, resizable panel groups, a responsive sidebar, drawer, dialog, accordion, tabs, toast, dropdown menu, or searchable select. [UI blocks guide](docs/ui-blocks.md)
 
 Use a scrollable table to display query results and add page links or form buttons beneath it. [Data table guide](docs/data-table.md) · [Pagination guide](docs/pagination.md)
 

@@ -1,6 +1,6 @@
 {
   "name": "ttrek-web-components",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "license": "MIT",
   "description": "Prebuilt vanilla JavaScript modules and stylesheets for ttrek web applications.",
   "dependencies": {

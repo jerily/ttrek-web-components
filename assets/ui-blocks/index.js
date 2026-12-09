@@ -1,3 +1,4 @@
+import { setupResizable } from "./resizable.js";
 import { setupCombobox } from "./combobox.js";
 import { setupDropdownMenu } from "./dropdown-menu.js";
 import { openModal } from "./modal.js";
@@ -5,7 +6,7 @@ import { setupSidebar } from "./sidebar.js";
 import { setupTabs } from "./tabs.js";
 import { prepareToastRegion } from "./toast.js";
 
-export { setupCombobox, setupSidebar, setupTabs, setupDropdownMenu };
+export { setupResizable, setupCombobox, setupSidebar, setupTabs, setupDropdownMenu };
 export { showToast } from "./toast.js";
 
 document.addEventListener("click", event => {
@@ -41,6 +42,7 @@ document.addEventListener("pointerdown", event => {
 });
 
 function enhance() {
+  document.querySelectorAll("[data-resizable]").forEach(setupResizable);
   prepareToastRegion(document.body);
   document.querySelectorAll("details[data-dropdown-menu]").forEach(setupDropdownMenu);
   document.querySelectorAll("select[data-combobox]").forEach(setupCombobox);

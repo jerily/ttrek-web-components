@@ -2,6 +2,24 @@
 
 Declare `"ui-blocks"` in `assetBundles`, call `asset use ui-blocks` in the page handler, and include `{% include "page-assets.jinja" %}` in the layout head. This loads one stylesheet and one browser module for the shared components. Add only the markup your page uses. Native Tcl pages can use `::ttrek::web::core::page_bundle $fields ui-blocks` with the same template and register the component route when mounting.
 
+## Resizable panels
+
+Wrap two or more panels in `data-resizable`, alternating direct panel and handle children. Sizes are percentages of the space left after the handles. In this example the first divider initially grows Files by shrinking Editor. Once Editor reaches 25%, Preview supplies the remaining space down to its own minimum.
+
+```html
+<div data-resizable>
+  <aside data-resizable-panel data-initial-size="25" data-min-size="15" aria-label="Files">…</aside>
+  <div data-resize-handle data-grip></div>
+  <section data-resizable-panel data-initial-size="50" data-min-size="25" aria-label="Editor">…</section>
+  <div data-resize-handle data-grip></div>
+  <section data-resizable-panel data-min-size="15" aria-label="Preview">…</section>
+</div>
+```
+
+Omit initial sizes to share the remaining space evenly. Minima default to zero and must sum to at most 100. Use `data-grip` for a visible grip on the divider. Give each panel a meaningful accessible name or label the separator directly. Drag with a mouse or touch, or focus a separator and use the arrow keys to move it by 1 percentage point (Shift for 10). Home and End move to the allowed limits.
+
+For a top/bottom split, set `data-orientation="vertical"` and give the group a definite height. Horizontal groups follow the text direction. Nest another group inside a panel for independent axes. Call the module’s `setupResizable(group)` for a group inserted after page load.
+
 ## Data table and pagination
 
 Use `data_table` for tabular results and `pagination` to navigate between pages. Both use native HTML and the shared stylesheet. [Data table](data-table.md) · [Pagination](pagination.md)

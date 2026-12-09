@@ -720,3 +720,35 @@ fieldset[data-radio-group] {
   input[data-checkbox]::before, [data-radio-group] input[type="radio"]::before { display: none; }
   [data-radio-group][data-layout="cards"] > label:has(input:checked) { border-color: Highlight; }
 }
+
+[data-resizable-ready]:not([hidden]) { display: grid; }
+[data-resizable-panel] { min-width: 0; min-height: 0; }
+[data-resizable] > [data-resize-handle] { display: none; }
+[data-resizable-ready] > [data-resize-handle] {
+  display: grid;
+  place-items: center;
+  width: .875rem;
+  touch-action: none;
+  user-select: none;
+  cursor: col-resize;
+  background: linear-gradient(to right, transparent calc(50% - 1px), var(--ui-border, #858e92) 50%, transparent calc(50% + 1px));
+}
+[data-resizable-ready][data-orientation="vertical"] > [data-resize-handle] {
+  width: auto;
+  height: .875rem;
+  cursor: row-resize;
+  background-image: linear-gradient(to bottom, transparent calc(50% - 1px), var(--ui-border, #858e92) 50%, transparent calc(50% + 1px));
+}
+[data-resize-handle][data-grip]::after {
+  content: "";
+  width: .25rem;
+  height: 1.5rem;
+  border-radius: 1rem;
+  background: var(--ui-border, #858e92);
+}
+[data-orientation="vertical"] > [data-resize-handle][data-grip]::after {
+  width: 1.5rem;
+  height: .25rem;
+}
+[data-resize-handle]:focus-visible { outline: 2px solid var(--ui-accent, Highlight); outline-offset: -2px; }
+[data-resize-handle][data-grip]:is(:hover, :focus-visible)::after { background: var(--ui-accent, Highlight); }
