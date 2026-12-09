@@ -5,6 +5,8 @@ Declare the bundle you need in the `assetBundles` array of your app or mounted p
 ## Page components
 
 - [UI blocks](ui-blocks.md) — Build forms and navigation with shared controls, including comboboxes, dialogs, sidebars, and tabs.
+- [Data table](data-table.md) — Display ordered columns and rows, including empty query results.
+- [Pagination](pagination.md) — Navigate result pages with links or form buttons.
 - [Markdown editor](markdown-editor.md) — Let authors switch between visual editing and Markdown source while submitting the same form field.
 - [Product carousel](product-carousel.md) — Show multiple views of an item with thumbnails, swipe navigation, and a lightbox.
 
