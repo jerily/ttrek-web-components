@@ -2,6 +2,10 @@
 
 Declare `"ui-blocks"` in `assetBundles`, call `asset use ui-blocks` in the page handler, and include `{% include "page-assets.jinja" %}` in the layout head. This loads one stylesheet and one browser module for the shared components. Add only the markup your page uses. Native Tcl pages can use `::ttrek::web::core::page_bundle $fields ui-blocks` with the same template and register the component route when mounting.
 
+## Data table and pagination
+
+Use `data_table` for tabular results and `pagination` to navigate between pages. Both use native HTML and the shared stylesheet. [Data table](data-table.md) · [Pagination](pagination.md)
+
 ## Button
 
 Use `data-button` on a native button for an action or on a link for navigation. The stylesheet supplies all button variants and sizes, including visible keyboard focus. Use one primary action per form and label it with the outcome.

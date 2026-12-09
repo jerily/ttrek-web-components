@@ -33,6 +33,8 @@ Use the built-in `icons/inline` widget to render the SVG directly in HTML. Colle
 
 Load `ui-blocks` for buttons, checkboxes, radio groups with Choice Cards, a responsive sidebar, drawer, dialog, accordion, tabs, toast, dropdown menu, or searchable select. [UI blocks guide](docs/ui-blocks.md)
 
+Use a scrollable table to display query results and add page links or form buttons beneath it. [Data table guide](docs/data-table.md) · [Pagination guide](docs/pagination.md)
+
 Add `data-combobox` to a single-select when people need to search a long list, such as countries. The field still submits the selected option’s value. [Combobox guide](docs/ui-blocks.md#combobox)
 
 Place a clipboard button beside the record’s own ID on its detail page. Keep references on boards and in lists as text or links. [Clipboard guide](docs/clipboard.md)
