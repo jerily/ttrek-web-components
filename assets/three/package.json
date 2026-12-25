@@ -1,0 +1,9 @@
+{
+  "name": "@ttrek/three",
+  "private": true,
+  "type": "module",
+  "main": "./index.js",
+  "dependencies": {
+    "three": "0.187.0"
+  }
+}

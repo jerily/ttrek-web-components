@@ -1,0 +1,137 @@
+package require ttrek-web-components 0.1.0
+# Consume the optional build directory before tcltest parses its options.
+if {[llength $argv] && ![string match -* [lindex $argv 0]]} {
+    set ::ttrek::web::components::root [file normalize [lindex $argv 0]]
+    set argv [lrange $argv 1 end]
+}
+package require tcltest
+namespace import ::tcltest::test
+
+test components-1 {resolve, serve and reject paths outside the built index} -body {
+    set markdown [::ttrek::web::components::resolve markdown-editor]
+    set stripe [::ttrek::web::components::resolve stripe-js]
+    set module [::ttrek::web::components::asset [file tail [dict get $stripe module]]]
+    list [lsort [::ttrek::web::components::names]] [dict get $stripe css] [llength [dict get $markdown css]] \
+        [string match *loadStripe* [dict get $module body]] \
+        [catch {::ttrek::web::components::asset ../library/components.tcl} m options] [dict get $options -errorcode]
+} -result {{chart-js clipboard date-fns drag-and-drop heroicons highlighter lucide-icons markdown-editor product-carousel stripe-js three tree-view ufuzzy ui-blocks} {} 1 1 1 {TTREK COMPONENTS NOT_FOUND}}
+test components-2 {an unsupported pin must not silently change a revision's assets} -body {
+    catch {::ttrek::web::components::with_version 42.0.0 {error unreachable}} message
+    list $message [llength [::ttrek::web::components::names]]
+} -result {{Unknown component catalog version: 42.0.0} 14}
+test drag-and-drop-export {a selected export resolves and serves the licensed standalone module} -body {
+    set dir [::tcltest::makeDirectory drag-export]
+    set files [::ttrek::web::components::export_files drag-and-drop [file join $dir manifest.json]]
+    set name [file tail [dict get [::ttrek::web::components::resolve drag-and-drop] module]]
+    file copy [dict get $files $name] [file join $dir $name]
+    ::ttrek::web::components::with_root $dir {
+        set asset [::ttrek::web::components::asset $name]
+        list [::ttrek::web::components::names] [dict get $asset type] \
+            [string match {*@formkit/drag-and-drop*setupDropLists*} [dict get $asset body]]
+    }
+} -cleanup {::tcltest::removeDirectory drag-export} -result {drag-and-drop application/javascript 1}
+foreach {bundle pattern} {
+    chart-js {*chart.js*Copyright*@kurkle/color*Copyright*Chart*}
+    three {*three*Copyright*OrbitControls*globalThis.ttrekThree*}
+} {
+    test ${bundle}-export "selecting $bundle exports only its licensed module and manifest" -body {
+        set dir [::tcltest::makeDirectory ${bundle}-export]
+        set files [::ttrek::web::components::export_files $bundle [file join $dir manifest.json]]
+        set name [file tail [dict get [::ttrek::web::components::resolve $bundle] module]]
+        file copy [dict get $files $name] [file join $dir $name]
+        ::ttrek::web::components::with_root $dir {
+            set descriptor [::ttrek::web::components::resolve $bundle]
+            set asset [::ttrek::web::components::asset [file tail [dict get $descriptor module]]]
+            list [dict size $files] [::ttrek::web::components::names] [dict get $descriptor css] \
+                [dict get $asset type] [string match $pattern [dict get $asset body]]
+        }
+    } -cleanup {::tcltest::removeDirectory ${bundle}-export} -result [list 2 $bundle {} application/javascript 1]
+}
+test carousel-1 {the new release serves the carousel module and CSS from the current catalog} -body {
+    set bundle [::ttrek::web::components::resolve product-carousel]
+    set result {}
+    foreach url [concat [dict get $bundle module] [dict get $bundle css]] {
+        set asset [::ttrek::web::components::asset [file tail $url]]
+        lappend result [dict get $asset type] [string match *ttrek-product-carousel* [dict get $asset body]]
+    }
+    set result
+} -result {application/javascript 1 text/css 1}
+test highlighter-assets {the portable module and stylesheet include the highlighter and vocabulary notice} -body {
+    set bundle [::ttrek::web::components::resolve highlighter]
+    set js [::ttrek::web::components::asset [file tail [dict get $bundle module]]]
+    set css [::ttrek::web::components::asset [file tail [lindex [dict get $bundle css] 0]]]
+    list [dict get $js type] [string match *ttrek-highlighter* [dict get $js body]] \
+        [string match {*BSD 3-Clause License*Ivan Sagalaev*} [dict get $js body]] \
+        [dict get $css type] [string match {*ttrek-highlighter .hl-keyword*} [dict get $css body]]
+} -result {application/javascript 1 1 text/css 1}
+test icon-index {finding a URL on a cold host does not read the SVG collection} -body {
+    set url [::ttrek::web::components::icon lucide/calendar]
+    list [string match */lucide--calendar.*.svg $url] [array size ::ttrek::web::components::iconData] \
+        [array size ::ttrek::web::components::iconNames]
+} -result {1 0 1}
+test tree-view-export {the standalone tree supplies its module, stylesheet and catalog icons} -body {
+    set dir [::tcltest::makeDirectory tree-export]
+    set files [::ttrek::web::components::export_files tree-view [file join $dir manifest.json]]
+    dict for {name path} $files {
+        if {$name eq "manifest.json"} continue
+        file mkdir [file dirname [file join $dir $name]]
+        file copy $path [file join $dir $name]
+    }
+    ::ttrek::web::components::with_root $dir {
+        set bundle [::ttrek::web::components::resolve tree-view]
+        set module [::ttrek::web::components::asset [file tail [dict get $bundle module]]]
+        set css [::ttrek::web::components::asset [file tail [lindex [dict get $bundle css] 0]]]
+        set result [list [::ttrek::web::components::names] [string match *ttrek-tree-view* [dict get $module body]]]
+        foreach icon {folder folder-open file-text chevron-right} {
+            set name [file tail [::ttrek::web::components::icon lucide/$icon]]
+            lappend result [expr {[string first ./$name [dict get $css body]] >= 0}] [dict get [::ttrek::web::components::asset $name] type]
+        }
+        set result
+    }
+} -cleanup {::tcltest::removeDirectory tree-export} -result {tree-view 1 1 image/svg+xml 1 image/svg+xml 1 image/svg+xml 1 image/svg+xml}
+test icons-1 {CSS-only bundles and both upstream icon families} -body {
+    set ok {}
+    foreach name {lucide/calendar heroicons/16/solid/check heroicons/20/solid/check heroicons/24/outline/pencil-square heroicons/24/solid/check} {
+        set url [::ttrek::web::components::icon $name]
+        set asset [::ttrek::web::components::asset [file tail $url]]
+        lappend ok [expr {[dict get $asset type] eq "image/svg+xml" && [string match *<svg* [dict get $asset body]]}]
+    }
+    set bundle [::ttrek::web::components::resolve heroicons]
+    set css [::ttrek::web::components::asset [file tail [lindex [dict get $bundle css] 0]]]
+    list $ok [dict exists $bundle module] [string match {*@property --icon-heroicons-24-outline-pencil-square *--icon-heroicons-24-outline-pencil-square:*} [dict get $css body]] \
+        [catch {::ttrek::web::components::icon heroicons/16/outline/check}] \
+        [catch {::ttrek::web::components::asset lucide--calendar.0000000000000000.svg}] \
+        [catch {::ttrek::web::components::icon lucide/../LICENSE}]
+} -result {{1 1 1 1 1} 0 1 1 1 1}
+test control-icons {editor and carousel styles request SVGs served by the active catalog} -body {
+    set results {}
+    foreach {bundle name} {markdown-editor heroicons/24/outline/bold product-carousel lucide/expand} {
+        set url [::ttrek::web::components::icon $name]
+        set css [lindex [dict get [::ttrek::web::components::resolve $bundle] css] 0]
+        set bytes [dict get [::ttrek::web::components::asset [file tail $css]] body]
+        lappend results [expr {[string first ./[file tail $url] $bytes] >= 0}] [dict get [::ttrek::web::components::asset [file tail $url]] type]
+    }
+    set results
+} -result {1 image/svg+xml 1 image/svg+xml}
+test catalog-cdn {publish browser bytes once and keep relative icon masks in the catalog directory} -body {
+    set version [dict get [::ttrek::web::components::catalog] version]
+    set names [::ttrek::web::components::cdn_files]
+    set packages [dict create ttrek-web-components [dict create version $version catalog components]]
+    set cdn [::ttrek::web::cdn::context {} {} $packages https://assets.test]
+    ::ttrek::web::cdn::with_context $cdn {
+        set urls [list [::ttrek::web::components::icon heroicons/24/outline/bold]]
+        foreach bundle {markdown-editor chart-js three} {
+            set descriptor [::ttrek::web::components::resolve $bundle]
+            lappend urls [dict get $descriptor module] {*}[dict get $descriptor css]
+        }
+        set valid 1
+        foreach url $urls {
+            if {![string match https://assets.test/v1/pkg/ttrek-web-components/$version/* $url] ||
+                [file tail $url] ni $names} {set valid 0}
+        }
+        list $valid [llength [lsearch -all $names *.json]] [expr {[llength $names] == [llength [lsort -unique $names]]}]
+    }
+} -result {1 0 1}
+set failed $::tcltest::numTests(Failed)
+::tcltest::cleanupTests
+exit [expr {$failed != 0}]

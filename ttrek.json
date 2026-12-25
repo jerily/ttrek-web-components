@@ -1,0 +1,19 @@
+{
+  "name": "ttrek-web-components",
+  "version": "0.1.21",
+  "license": "BSD-3-Clause",
+  "description": "Prebuilt vanilla JavaScript modules and stylesheets for ttrek web applications.",
+  "dependencies": {
+    "ttrek-web-cdn": "=0.1.0",
+    "tcl": "=9.1.0",
+    "tjson": "=1.0.30"
+  },
+  "build": {
+    "default": [
+      {"cmd": "cd"},
+      {"cmd": "cmake_config", "options": [{"name": "BUILD_TESTING", "value": "OFF"}]},
+      {"cmd": "cmake_make"},
+      {"cmd": "cmake_install", "config": "Release"}
+    ]
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "clipboard": {
+    "entry": "assets/clipboard/index.js",
+    "licenses": ["clipboard", "tiny-emitter"],
+    "manual": "docs/clipboard.md"
+  },
+  "highlighter": {
+    "entry": "assets/highlighter/index.js",
+    "css": ["assets/highlighter/highlighter.css"],
+    "licenses": [],
+    "manual": "docs/highlighter.md"
+  },
+  "tree-view": {
+    "entry": "assets/tree-view/index.js",
+    "css": ["assets/tree-view/tree-view.css"],
+    "licenses": [],
+    "manual": "docs/tree-view.md"
+  },
+  "ui-blocks": {
+    "entry": "assets/ui-blocks/index.js",
+    "css": ["assets/ui-blocks/ui-blocks.css"],
+    "licenses": [],
+    "manual": "docs/ui-blocks.md"
+  },
+  "date-fns": {
+    "entry": "assets/date-fns/index.js",
+    "licenses": ["date-fns"],
+    "manual": "docs/date-fns.md"
+  },
+  "chart-js": {
+    "entry": "assets/chart-js/index.js",
+    "licenses": ["chart.js", "@kurkle/color"],
+    "manual": "docs/chart-js.md"
+  },
+  "three": {
+    "entry": "assets/three/index.js",
+    "licenses": ["three"],
+    "manual": "docs/three.md"
+  },
+  "drag-and-drop": {
+    "entry": "assets/drag-and-drop/index.js",
+    "licenses": ["@formkit/drag-and-drop"],
+    "manual": "docs/drag-and-drop.md"
+  },
+  "product-carousel": {
+    "entry": "assets/product-carousel/index.js",
+    "css": [
+      "assets/product-carousel/carousel.css"
+    ],
+    "licenses": [],
+    "manual": "docs/product-carousel.md"
+  },
+  "markdown-editor": {
+    "entry": "assets/markdown-editor/index.js",
+    "css": [
+      "assets/markdown-editor/editor.css"
+    ],
+    "licenses": [
+      "lexical",
+      "@preact/signals-core",
+      "heroicons"
+    ],
+    "manual": "docs/markdown-editor.md"
+  },
+  "ufuzzy": {
+    "entry": "assets/ufuzzy/index.js",
+    "licenses": ["@leeoniya/ufuzzy"],
+    "manual": "docs/ufuzzy.md"
+  },
+  "stripe-js": {
+    "entry": "assets/stripe-js/index.js",
+    "licenses": [
+      "@stripe/stripe-js"
+    ],
+    "manual": "docs/stripe-js.md"
+  },
+  "lucide-icons": {
+    "collection": "lucide",
+    "package": "lucide-static",
+    "directories": {
+      "": "icons"
+    },
+    "manual": "docs/lucide-icons.md"
+  },
+  "heroicons": {
+    "collection": "heroicons",
+    "package": "heroicons",
+    "directories": {
+      "16/solid": "16/solid",
+      "20/solid": "20/solid",
+      "24/outline": "24/outline",
+      "24/solid": "24/solid"
+    },
+    "manual": "docs/heroicons.md"
+  }
+}

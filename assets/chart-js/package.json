@@ -1,0 +1,10 @@
+{
+  "name": "@ttrek/chart-js",
+  "private": true,
+  "type": "module",
+  "main": "./index.js",
+  "dependencies": {
+    "@kurkle/color": "0.6.6",
+    "chart.js": "4.6.3"
+  }
+}

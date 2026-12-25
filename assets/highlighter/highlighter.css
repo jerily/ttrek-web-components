@@ -1,0 +1,11 @@
+ttrek-highlighter { display: block; }
+ttrek-highlighter .hl-comment { color: light-dark(#59665b, #afbcaf); }
+ttrek-highlighter .hl-keyword, ttrek-highlighter .hl-operator, ttrek-highlighter .hl-meta { color: light-dark(#823575, #eba9dc); }
+ttrek-highlighter .hl-command, ttrek-highlighter .hl-selector, ttrek-highlighter .hl-tag,
+ttrek-highlighter .hl-builtin, ttrek-highlighter .hl-function { color: light-dark(#21569b, #a4c9ff); }
+ttrek-highlighter .hl-string, ttrek-highlighter .hl-regex { color: light-dark(#216440, #9cd6aa); }
+ttrek-highlighter .hl-variable, ttrek-highlighter .hl-property, ttrek-highlighter .hl-attribute,
+ttrek-highlighter .hl-id, ttrek-highlighter .hl-parameter { color: light-dark(#864312, #f8b989); }
+ttrek-highlighter .hl-number, ttrek-highlighter .hl-literal, ttrek-highlighter .hl-type,
+ttrek-highlighter .hl-pseudo, ttrek-highlighter .hl-constant { color: light-dark(#68449b, #d4b8ff); }
+ttrek-highlighter .hl-punctuation { color: light-dark(#515663, #bec4d0); }

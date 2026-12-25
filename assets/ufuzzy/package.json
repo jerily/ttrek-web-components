@@ -1,0 +1,9 @@
+{
+  "name": "@ttrek/ufuzzy",
+  "private": true,
+  "type": "module",
+  "main": "./index.js",
+  "dependencies": {
+    "@leeoniya/ufuzzy": "1.0.19"
+  }
+}

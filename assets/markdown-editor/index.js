@@ -1,0 +1,810 @@
+import {
+  $createParagraphNode,
+  $createTextNode,
+  $getRoot,
+  $getSelection,
+  $getPreviousSelection,
+  $setSelection,
+  $isRangeSelection,
+  CAN_REDO_COMMAND,
+  CAN_UNDO_COMMAND,
+  CLICK_COMMAND,
+  COMMAND_PRIORITY_HIGH,
+  COMMAND_PRIORITY_LOW,
+  COMMAND_PRIORITY_NORMAL,
+  INSERT_LINE_BREAK_COMMAND,
+  INSERT_PARAGRAPH_COMMAND,
+  FORMAT_TEXT_COMMAND,
+  REDO_COMMAND,
+  SELECTION_CHANGE_COMMAND,
+  UNDO_COMMAND,
+  createEditor,
+} from "lexical";
+import { createEmptyHistoryState, registerHistory } from "@lexical/history";
+import { $createLinkNode, $isLinkNode, $toggleLink, LinkNode } from "@lexical/link";
+import {
+  INSERT_ORDERED_LIST_COMMAND,
+  INSERT_UNORDERED_LIST_COMMAND,
+  ListItemNode,
+  ListNode,
+  REMOVE_LIST_COMMAND,
+  registerList,
+} from "@lexical/list";
+import {
+  $convertFromMarkdownString,
+  $convertToMarkdownString,
+  registerMarkdownShortcuts,
+} from "@lexical/markdown";
+import {
+  $createHeadingNode,
+  $createQuoteNode,
+  $isHeadingNode,
+  HeadingNode,
+  QuoteNode,
+  registerRichText,
+} from "@lexical/rich-text";
+import {
+  INSERT_TABLE_COMMAND, TableCellNode, TableNode, TableRowNode,
+  registerTablePlugin, registerTableSelectionObserver,
+} from "@lexical/table";
+import { editTable, moveBelowCell, selectedCell } from "./markdown-table.js";
+import { AttachmentImageNode, imageSyntax, setupAttachmentImages } from "./attachment-image.js";
+import { createTransformers, requiresSourceMode, shortcuts } from "./markdown-format.js";
+import { highlightPlaceholders } from "./placeholders.js";
+import { $setBlocksType } from "@lexical/selection";
+import { $findMatchingParent, $getNearestNodeOfType, mergeRegister } from "@lexical/utils";
+
+let editorSequence = 0;
+
+function buttonIcon(name) {
+  const icon = document.createElement("span");
+  icon.className = "markdown-editor__button-icon";
+  icon.dataset.icon = name;
+  icon.setAttribute("aria-hidden", "true");
+  return icon;
+}
+
+function createButton(label, command, title, options = {}) {
+  const element = document.createElement("button");
+  element.type = "button";
+  element.className = [
+    "markdown-editor__button",
+    options.icon && !options.showLabel ? "markdown-editor__button--icon" : "",
+  ].filter(Boolean).join(" ");
+  if (options.icon) {
+    element.appendChild(buttonIcon(options.icon));
+  }
+  if (!options.icon || options.showLabel) {
+    const labelElement = document.createElement("span");
+    labelElement.textContent = label;
+    labelElement.dataset.buttonLabel = "true";
+    element.appendChild(labelElement);
+  }
+  element.dataset.command = command;
+  element.title = title;
+  element.setAttribute("aria-label", title);
+  if (options.pressed) {
+    element.setAttribute("aria-pressed", "false");
+  }
+  return element;
+}
+
+function setButtonLabel(button, label) {
+  const labelElement = button.querySelector("[data-button-label]");
+  if (labelElement) {
+    labelElement.textContent = label;
+  } else {
+    button.textContent = label;
+  }
+}
+
+function createHeadingSelect(copy) {
+  const select = document.createElement("select");
+  select.className = "markdown-editor__select";
+  select.setAttribute("aria-label", copy.block_style);
+  [
+    ["paragraph", copy.normal],
+    ["h1", copy.heading_1],
+    ["h2", copy.heading_2],
+    ["h3", copy.heading_3],
+    ["quote", copy.quote],
+  ].forEach(([value, label]) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    select.appendChild(option);
+  });
+  return select;
+}
+
+function setPressed(control, pressed) {
+  control.classList.toggle("markdown-editor__button--active", pressed);
+  control.setAttribute("aria-pressed", pressed ? "true" : "false");
+}
+
+function setControlsDisabled(controls, disabled) {
+  controls.forEach((control) => {
+    control.disabled = disabled;
+  });
+}
+
+function normalizeMarkdown(value) {
+  return String(value || "").replace(/\r\n?/g, "\n");
+}
+
+function selectedLinkNode(selection) {
+  const node = selection.anchor.getNode();
+  if ($isLinkNode(node)) {
+    return node;
+  }
+  const parent = node.getParent();
+  if ($isLinkNode(parent)) {
+    return parent;
+  }
+  return $findMatchingParent(node, $isLinkNode);
+}
+
+function selectedListNode(anchorNode) {
+  const topLevelElement = anchorNode.getTopLevelElement();
+  if (topLevelElement instanceof ListNode) {
+    return topLevelElement;
+  }
+  return $getNearestNodeOfType(anchorNode, ListNode);
+}
+
+function currentBlockType(selection) {
+  const anchorNode = selection.anchor.getNode();
+  const listNode = selectedListNode(anchorNode);
+  if (listNode) {
+    return listNode.getListType() === "number" ? "number" : "bullet";
+  }
+
+  const topLevelElement = anchorNode.getTopLevelElement();
+  if ($isHeadingNode(topLevelElement)) {
+    return topLevelElement.getTag();
+  }
+  if (topLevelElement instanceof QuoteNode) {
+    return "quote";
+  }
+  return "paragraph";
+}
+
+function ensureEditableDocument() {
+  const root = $getRoot();
+  if (root.getChildrenSize() === 0) {
+    root.append($createParagraphNode());
+  }
+}
+
+function importMarkdown(markdown, transformers) {
+  $convertFromMarkdownString(normalizeMarkdown(markdown), transformers);
+  ensureEditableDocument();
+}
+
+function markdownFromEditorState(transformers) {
+  return $convertToMarkdownString(transformers).trim();
+}
+
+function formatBlock(editor, blockType) {
+  editor.update(() => {
+    const selection = $getSelection();
+    if (!$isRangeSelection(selection)) {
+      return;
+    }
+    if (blockType === "paragraph") {
+      $setBlocksType(selection, () => $createParagraphNode());
+    } else if (blockType === "quote") {
+      $setBlocksType(selection, () => $createQuoteNode());
+    } else {
+      $setBlocksType(selection, () => $createHeadingNode(blockType));
+    }
+  });
+}
+
+function promptForLink(editor, copy) {
+  editor.update(() => {
+    const selection = $getSelection();
+    if (!$isRangeSelection(selection)) {
+      return;
+    }
+
+    const activeLink = selectedLinkNode(selection);
+    const existingUrl = activeLink ? activeLink.getURL() : "";
+    const nextUrl = window.prompt(copy.url, existingUrl);
+    if (nextUrl === null) {
+      return;
+    }
+    if (nextUrl.trim() === "") {
+      $toggleLink(null);
+      return;
+    }
+
+    if (activeLink && selection.isCollapsed()) {
+      activeLink.setURL(nextUrl.trim());
+      return;
+    }
+
+    if (selection.isCollapsed()) {
+      const label = window.prompt(copy.link_text, nextUrl.trim()) || nextUrl.trim();
+      const linkNode = $createLinkNode(nextUrl.trim());
+      linkNode.append($createTextNode(label));
+      selection.insertNodes([linkNode]);
+      return;
+    }
+    $toggleLink(nextUrl.trim());
+  });
+}
+
+function dispatchListCommand(editor, listType, activeBlockType) {
+  if (activeBlockType === listType) {
+    editor.dispatchCommand(REMOVE_LIST_COMMAND, undefined);
+    return;
+  }
+  editor.dispatchCommand(
+    listType === "number" ? INSERT_ORDERED_LIST_COMMAND : INSERT_UNORDERED_LIST_COMMAND,
+    undefined,
+  );
+}
+
+function eventTargetElement(event) {
+  const target = event.target;
+  if (target instanceof Element) {
+    return target;
+  }
+  if (target instanceof Node) {
+    return target.parentElement;
+  }
+  return null;
+}
+
+function eventOccurredInsideElement(event, element) {
+  const path = typeof event.composedPath === "function" ? event.composedPath() : [];
+  if (path.length > 0) {
+    return path.includes(element);
+  }
+  const target = event.target;
+  return target === element || (target instanceof Node && element.contains(target));
+}
+
+function linkTargetInEditor(event, editorSurface) {
+  const path = typeof event.composedPath === "function" ? event.composedPath() : [];
+  for (const target of path) {
+    if (target === editorSurface) {
+      break;
+    }
+    if (target instanceof HTMLAnchorElement && editorSurface.contains(target)) {
+      return target;
+    }
+    if (target instanceof Element) {
+      const link = target.closest("a");
+      if (link && editorSurface.contains(link)) {
+        return link;
+      }
+    }
+  }
+
+  const element = eventTargetElement(event);
+  const link = element ? element.closest("a") : null;
+  return link && editorSurface.contains(link) ? link : null;
+}
+
+export { imageSyntax, requiresSourceMode };
+
+const labels = {
+  "add_column_after": "Add column after",
+  "add_row_below": "Add row below",
+  "align_column_left": "Align column left",
+  "align_column_right": "Align column right",
+  "block_style": "Block style",
+  "bold": "Bold",
+  "center_column": "Center column",
+  "create_or_edit_link": "Create or edit link",
+  "delete_column": "Delete column",
+  "delete_row": "Delete row",
+  "delete_table": "Delete table",
+  "edit_markdown_source": "Edit Markdown source",
+  "edit_this_document_in_markdown_source_to_preserve_its": "Edit this document in Markdown source to preserve its formatting or image references.",
+  "heading_1": "Heading 1",
+  "heading_2": "Heading 2",
+  "heading_3": "Heading 3",
+  "image": "Image",
+  "insert_image": "Insert image",
+  "insert_table": "Insert table",
+  "italic": "Italic",
+  "link": "Link",
+  "link_text": "Link text",
+  "markdown": "Markdown",
+  "markdown_editor": "Markdown editor",
+  "markdown_editor_controls": "Markdown editor controls",
+  "normal": "Normal",
+  "ordered_list": "Ordered list",
+  "preview": "Preview",
+  "quote": "Quote",
+  "redo": "Redo",
+  "reset_column_alignment": "Reset column alignment",
+  "return_to_rich_editor": "Return to rich editor",
+  "table": "Table",
+  "table_actions": "Table actions",
+  "undo": "Undo",
+  "unordered_list": "Unordered list",
+  "url": "URL"
+};
+
+export function setupMarkdownEditor(textarea, attachmentForm = textarea.form) {
+  const copy = { ...labels, ...textarea.form?.querySelector("[data-editor-copy]")?.dataset };
+  if (textarea.dataset.markdownEditorReady === "true") {
+    return;
+  }
+  textarea.dataset.markdownEditorReady = "true";
+
+  const wrapper = document.createElement("div");
+  wrapper.className = "markdown-editor";
+
+  const toolbar = document.createElement("div");
+  toolbar.className = "markdown-editor__toolbar";
+  toolbar.setAttribute("role", "toolbar");
+  toolbar.setAttribute("aria-label", copy.markdown_editor_controls);
+
+  const form = textarea.form;
+  const images = new Map();
+  const transformers = createTransformers(images);
+  const controls = {
+    undo: createButton(copy.undo, "undo", copy.undo, { icon: "arrow-uturn-left" }),
+    redo: createButton(copy.redo, "redo", copy.redo, { icon: "arrow-uturn-right" }),
+    bold: createButton(copy.bold, "bold", copy.bold, { icon: "bold", pressed: true }),
+    italic: createButton(copy.italic, "italic", copy.italic, { icon: "italic", pressed: true }),
+    bullet: createButton(copy.unordered_list, "bullet", copy.unordered_list, { icon: "list-bullet", pressed: true }),
+    number: createButton(copy.ordered_list, "number", copy.ordered_list, { icon: "numbered-list", pressed: true }),
+    link: createButton(copy.link, "link", copy.create_or_edit_link, { icon: "link", pressed: true }),
+    table: createButton(copy.table, "table", copy.insert_table, { icon: "table-cells" }),
+    image: createButton(copy.image, "image", copy.insert_image, { icon: "photo" }),
+    source: createButton(copy.markdown, "source", copy.edit_markdown_source, {
+      icon: "document-text",
+      pressed: true,
+      showLabel: true,
+    }),
+  };
+  controls.image.setAttribute("aria-haspopup", "dialog");
+  controls.source.classList.add("markdown-editor__mode-button");
+  const headingSelect = createHeadingSelect(copy);
+  const tableActions = document.createElement("select");
+  tableActions.className = "markdown-editor__select";
+  tableActions.setAttribute("aria-label", copy.table_actions);
+  for (const [value, label] of Object.entries({
+    "": copy.table_actions, row: copy.add_row_below, column: copy.add_column_after,
+    left: copy.align_column_left, center: copy.center_column, right: copy.align_column_right,
+    default: copy.reset_column_alignment, "delete-row": copy.delete_row, "delete-column": copy.delete_column,
+    "delete-table": copy.delete_table,
+  })) tableActions.add(new Option(label, value));
+  tableActions.hidden = true;
+  const formatControls = [
+    controls.bold,
+    controls.italic,
+    headingSelect,
+    controls.bullet,
+    controls.number,
+    controls.link,
+    controls.table,
+    tableActions,
+    controls.image,
+  ];
+
+  [
+    headingSelect,
+    controls.undo,
+    controls.redo,
+    controls.bold,
+    controls.italic,
+    controls.bullet,
+    controls.number,
+    controls.link,
+    controls.table,
+    tableActions,
+    controls.image,
+    controls.source,
+  ].forEach((control) => toolbar.appendChild(control));
+
+  const editorSurface = document.createElement("div");
+  editorSurface.className = "markdown-editor__surface";
+  editorSurface.contentEditable = "true";
+  if (textarea.lang) editorSurface.lang = textarea.lang;
+  editorSurface.setAttribute("aria-label", textarea.getAttribute("aria-label") || textarea.labels?.[0]?.textContent || copy.markdown_editor);
+  editorSurface.setAttribute("spellcheck", "true");
+
+  const initiallyHidden = textarea.hidden;
+  textarea.classList.add("markdown-editor__textarea");
+  textarea.hidden = true;
+  textarea.insertAdjacentElement("afterend", wrapper);
+  const notice = document.createElement("p");
+  notice.className = "editor-notice";
+  notice.textContent = copy.edit_this_document_in_markdown_source_to_preserve_its;
+  notice.hidden = true;
+  wrapper.append(toolbar, notice, editorSurface, textarea);
+
+  const editor = createEditor({
+    namespace: `WebMarkdownEditor${++editorSequence}`,
+    nodes: [HeadingNode, QuoteNode, ListNode, ListItemNode, LinkNode, TableNode, TableRowNode, TableCellNode, AttachmentImageNode],
+    onError(error) {
+      throw error;
+    },
+    theme: {
+      heading: {
+        h1: "markdown-editor__heading markdown-editor__heading--h1",
+        h2: "markdown-editor__heading markdown-editor__heading--h2",
+        h3: "markdown-editor__heading markdown-editor__heading--h3",
+      },
+      table: "markdown-editor__table",
+      link: "markdown-editor__link",
+      list: {
+        listitem: "markdown-editor__list-item",
+        ol: "markdown-editor__list markdown-editor__list--ordered",
+        ul: "markdown-editor__list markdown-editor__list--unordered",
+      },
+      paragraph: "markdown-editor__paragraph",
+      quote: "markdown-editor__quote",
+      text: {
+        bold: "markdown-editor__text--bold",
+        italic: "markdown-editor__text--italic",
+      },
+    },
+  });
+
+  let sourceMode = false;
+  let inTable = false;
+  let hasRichEdits = false;
+  let activeBlockType = "paragraph";
+  let canUndo = false;
+  let canRedo = false;
+  let surfacePointerFocusPending = false;
+
+  function scheduleRichEditorFocus() {
+    if (sourceMode) {
+      return;
+    }
+
+    const focusIfNeeded = () => {
+      if (!sourceMode && !form?.querySelector("dialog[open]") && document.activeElement !== editorSurface) {
+        editor.focus();
+      }
+    };
+
+    if (typeof queueMicrotask === "function") {
+      queueMicrotask(focusIfNeeded);
+    }
+    window.requestAnimationFrame(focusIfNeeded);
+    window.setTimeout(focusIfNeeded, 0);
+  }
+
+  function keepRichEditorFocused() {
+    if (sourceMode) {
+      return;
+    }
+    editor.focus();
+    scheduleRichEditorFocus();
+  }
+
+  function updateControlAvailability() {
+    setControlsDisabled(formatControls, sourceMode);
+    headingSelect.disabled = controls.bullet.disabled = controls.number.disabled = sourceMode || inTable;
+    controls.table.disabled = sourceMode || inTable;
+    tableActions.hidden = sourceMode || !inTable;
+    controls.undo.disabled = sourceMode || !canUndo;
+    controls.redo.disabled = sourceMode || !canRedo;
+  }
+
+  function syncTextareaFromEditorState(editorState = editor.getEditorState()) {
+    if (sourceMode || !hasRichEdits) {
+      return;
+    }
+    editorState.read(() => {
+      textarea.value = markdownFromEditorState(transformers);
+    });
+  }
+
+  function syncEditorFromTextarea() {
+    hasRichEdits = false;
+    editor.update(() => {
+      importMarkdown(textarea.value, transformers);
+    }, { tag: "import-markdown", discrete: true });
+  }
+
+  function updateToolbarState(editorState = editor.getEditorState()) {
+    if (sourceMode) {
+      return;
+    }
+    editorState.read(() => {
+      const selection = $getSelection();
+      if (!selection && document.activeElement === tableActions) return;
+      const cell = selectedCell();
+      inTable = Boolean(cell);
+      tableActions.querySelector('[value="delete-row"]').disabled = !cell?.getParent().getPreviousSibling();
+      updateControlAvailability();
+      if (!$isRangeSelection(selection)) {
+        setPressed(controls.bold, false);
+        setPressed(controls.italic, false);
+        setPressed(controls.link, false);
+        setPressed(controls.bullet, false);
+        setPressed(controls.number, false);
+        headingSelect.value = "paragraph";
+        activeBlockType = "paragraph";
+        return;
+      }
+
+      activeBlockType = currentBlockType(selection);
+      setPressed(controls.bold, selection.hasFormat("bold"));
+      setPressed(controls.italic, selection.hasFormat("italic"));
+      setPressed(controls.link, selectedLinkNode(selection) !== null);
+      setPressed(controls.bullet, activeBlockType === "bullet");
+      setPressed(controls.number, activeBlockType === "number");
+      headingSelect.value = ["h1", "h2", "h3", "quote"].includes(activeBlockType)
+        ? activeBlockType
+        : "paragraph";
+    });
+  }
+
+  function updateSourceAvailability() {
+    const needsSource = sourceMode && requiresSourceMode(textarea.value, images);
+    notice.hidden = !needsSource;
+    controls.source.disabled = needsSource;
+  }
+
+  function setSourceMode(nextSourceMode) {
+    if (!nextSourceMode && requiresSourceMode(textarea.value, images)) {
+      return;
+    }
+    if (nextSourceMode) {
+      syncTextareaFromEditorState();
+    }
+    sourceMode = nextSourceMode;
+    updateSourceAvailability();
+    if (sourceMode) {
+      editorSurface.hidden = true;
+      textarea.hidden = false;
+      setButtonLabel(controls.source, copy.preview);
+      controls.source.querySelector(".markdown-editor__button-icon").dataset.icon = "eye";
+      controls.source.title = copy.return_to_rich_editor;
+      controls.source.setAttribute("aria-label", copy.return_to_rich_editor);
+      setPressed(controls.source, true);
+      updateControlAvailability();
+      textarea.focus();
+      return;
+    }
+
+    editorSurface.hidden = false;
+    textarea.hidden = true;
+    setButtonLabel(controls.source, copy.markdown);
+    controls.source.querySelector(".markdown-editor__button-icon").dataset.icon = "document-text";
+    controls.source.title = copy.edit_markdown_source;
+    controls.source.setAttribute("aria-label", copy.edit_markdown_source);
+    setPressed(controls.source, false);
+    updateControlAvailability();
+    syncEditorFromTextarea();
+    editor.focus();
+  }
+
+  editor.setRootElement(editorSurface);
+  const clearHighlights = highlightPlaceholders(editor, editorSurface, JSON.parse(textarea.dataset.placeholders || "[]"));
+  const listeners = new AbortController();
+  const openImage = setupAttachmentImages(attachmentForm, editor, images, updateSourceAvailability, listeners.signal);
+  if (!openImage) controls.image.remove();
+  const dispose = mergeRegister(
+    registerTablePlugin(editor),
+    registerTableSelectionObserver(editor),
+    editor.registerCommand(INSERT_PARAGRAPH_COMMAND, moveBelowCell, COMMAND_PRIORITY_NORMAL),
+    editor.registerCommand(INSERT_LINE_BREAK_COMMAND, moveBelowCell, COMMAND_PRIORITY_NORMAL),
+    registerRichText(editor),
+    registerList(editor),
+    registerHistory(editor, createEmptyHistoryState(), 300),
+    registerMarkdownShortcuts(editor, shortcuts),
+    editor.registerCommand(
+      CLICK_COMMAND,
+      (event) => {
+        if (!linkTargetInEditor(event, editorSurface)) {
+          return false;
+        }
+
+        if (event.cancelable) {
+          event.preventDefault();
+        }
+        event.stopPropagation();
+        keepRichEditorFocused();
+        return true;
+      },
+      COMMAND_PRIORITY_HIGH,
+    ),
+    editor.registerCommand(
+      SELECTION_CHANGE_COMMAND,
+      () => {
+        updateToolbarState();
+        return false;
+      },
+      COMMAND_PRIORITY_LOW,
+    ),
+    editor.registerCommand(
+      CAN_UNDO_COMMAND,
+      (nextCanUndo) => {
+        canUndo = Boolean(nextCanUndo);
+        updateControlAvailability();
+        return false;
+      },
+      COMMAND_PRIORITY_LOW,
+    ),
+    editor.registerCommand(
+      CAN_REDO_COMMAND,
+      (nextCanRedo) => {
+        canRedo = Boolean(nextCanRedo);
+        updateControlAvailability();
+        return false;
+      },
+      COMMAND_PRIORITY_LOW,
+    ),
+    editor.registerUpdateListener(({ editorState, tags, dirtyElements, dirtyLeaves }) => {
+      if (!tags.has("import-markdown") && (dirtyElements.size || dirtyLeaves.size)) {
+        hasRichEdits = true;
+      }
+      syncTextareaFromEditorState(editorState);
+      updateToolbarState(editorState);
+    }),
+  );
+
+  function queueSurfacePointerFocus() {
+    surfacePointerFocusPending = true;
+    window.setTimeout(() => {
+      surfacePointerFocusPending = false;
+    }, 350);
+  }
+
+  function handleEditorSurfacePointer(event) {
+    if (!eventOccurredInsideElement(event, editorSurface)) {
+      return;
+    }
+
+    queueSurfacePointerFocus();
+    const link = linkTargetInEditor(event, editorSurface);
+    if (link) {
+      if (event.cancelable) {
+        event.preventDefault();
+      }
+      event.stopPropagation();
+      keepRichEditorFocused();
+      return;
+    }
+
+    scheduleRichEditorFocus();
+  }
+
+  function handleEditorSurfaceClick(event) {
+    if (!eventOccurredInsideElement(event, editorSurface)) {
+      return;
+    }
+
+    const link = linkTargetInEditor(event, editorSurface);
+    if (link) {
+      if (event.cancelable) {
+        event.preventDefault();
+      }
+      event.stopPropagation();
+      keepRichEditorFocused();
+      return;
+    }
+
+    scheduleRichEditorFocus();
+  }
+
+  editorSurface.addEventListener("pointerdown", handleEditorSurfacePointer, true);
+  editorSurface.addEventListener("mousedown", handleEditorSurfacePointer, true);
+  editorSurface.addEventListener("click", handleEditorSurfaceClick, true);
+  editorSurface.addEventListener("focusout", () => {
+    if (surfacePointerFocusPending) {
+      scheduleRichEditorFocus();
+    }
+  });
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (!eventOccurredInsideElement(event, editorSurface)) {
+        surfacePointerFocusPending = false;
+      }
+    },
+    { capture: true, signal: listeners.signal },
+  );
+
+  toolbar.addEventListener("mousedown", (event) => {
+    const control = event.target instanceof Element ? event.target.closest("[data-command]") : null;
+    if (control) {
+      event.preventDefault();
+    }
+  });
+
+  toolbar.addEventListener("click", (event) => {
+    const control = event.target instanceof Element ? event.target.closest("[data-command]") : null;
+    if (!control || control.disabled) {
+      return;
+    }
+
+    const command = control.dataset.command || "";
+    if (command === "source") {
+      setSourceMode(!sourceMode);
+    } else if (command === "undo") {
+      editor.dispatchCommand(UNDO_COMMAND, undefined);
+    } else if (command === "redo") {
+      editor.dispatchCommand(REDO_COMMAND, undefined);
+    } else if (command === "bold" || command === "italic") {
+      editor.dispatchCommand(FORMAT_TEXT_COMMAND, command);
+    } else if (command === "bullet" || command === "number") {
+      dispatchListCommand(editor, command, activeBlockType);
+    } else if (command === "table") {
+      editor.update(() => {
+        if (!$isRangeSelection($getSelection())) $getRoot().selectEnd();
+        editor.dispatchCommand(INSERT_TABLE_COMMAND, {
+          rows: "2", columns: "2", includeHeaders: { rows: true, columns: false },
+        });
+      });
+    } else if (command === "image") {
+      openImage();
+    } else if (command === "link") {
+      promptForLink(editor, copy);
+    }
+  });
+
+  tableActions.addEventListener("change", () => {
+    const action = tableActions.value;
+    tableActions.value = "";
+    editor.update(() => {
+      if (!$getSelection()) $setSelection($getPreviousSelection()?.clone() || null);
+      const cell = selectedCell();
+      if (cell) editTable(action, cell);
+      ensureEditableDocument();
+    });
+    keepRichEditorFocused();
+  });
+
+  headingSelect.addEventListener("change", () => {
+    formatBlock(editor, headingSelect.value);
+    keepRichEditorFocused();
+  });
+
+  textarea.addEventListener("input", () => {
+    if (!sourceMode) {
+      syncEditorFromTextarea();
+    } else {
+      updateSourceAvailability();
+    }
+  }, { signal: listeners.signal });
+
+  if (form) {
+    form.addEventListener("submit", () => syncTextareaFromEditorState(), { signal: listeners.signal });
+  }
+
+  if (requiresSourceMode(textarea.value, images)) {
+    setSourceMode(true);
+  } else {
+    syncEditorFromTextarea();
+  }
+  updateControlAvailability();
+  return () => {
+    if (listeners.signal.aborted) return;
+    listeners.abort();
+    clearHighlights?.();
+    dispose();
+    editor.setRootElement(null);
+    wrapper.replaceWith(textarea);
+    textarea.hidden = initiallyHidden;
+    textarea.classList.remove("markdown-editor__textarea");
+    delete textarea.dataset.markdownEditorReady;
+  };
+}
+
+if (typeof document !== "undefined") {
+  const enhance = () => {
+    document.querySelectorAll("textarea[data-markdown-editor]").forEach(textarea => setupMarkdownEditor(textarea));
+  };
+  // Initial enhancement needs the file-picker modules from the form's body.
+  const navigation = globalThis.performance?.getEntriesByType?.("navigation")[0];
+  if (document.readyState === "complete" || navigation?.domContentLoadedEventStart > 0) {
+    enhance();
+  } else {
+    document.addEventListener("DOMContentLoaded", enhance, { once: true });
+    if (!navigation) window.addEventListener("load", enhance, { once: true });
+  }
+}

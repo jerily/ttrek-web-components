@@ -1,0 +1,9 @@
+{
+  "name": "@ttrek/clipboard",
+  "private": true,
+  "type": "module",
+  "main": "./index.js",
+  "dependencies": {
+    "clipboard": "2.0.11"
+  }
+}

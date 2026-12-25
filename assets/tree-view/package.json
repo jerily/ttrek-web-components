@@ -1,0 +1,6 @@
+{
+  "name": "@ttrek/tree-view",
+  "private": true,
+  "type": "module",
+  "main": "./index.js"
+}

@@ -1,0 +1,8 @@
+{
+  "name": "@ttrek/lucide-icons",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "lucide-static": "1.78.0"
+  }
+}

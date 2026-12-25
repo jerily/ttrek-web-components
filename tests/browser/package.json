@@ -1,0 +1,10 @@
+{
+  "name": "ttrek-web-components-browser-tests",
+  "private": true,
+  "scripts": {
+    "test": "node three.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.0"
+  }
+}

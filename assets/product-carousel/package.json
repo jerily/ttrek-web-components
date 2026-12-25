@@ -1,0 +1,6 @@
+{
+  "name": "@ttrek/product-carousel",
+  "private": true,
+  "type": "module",
+  "main": "./index.js"
+}

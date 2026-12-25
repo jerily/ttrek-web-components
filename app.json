@@ -1,0 +1,12 @@
+{
+  "format": "ttrek-web-app/1",
+  "package": "ttrek-web-components",
+  "summary": "Versioned browser bundles and icon collections shared by native and generated apps.",
+  "commands": {
+    "::ttrek::web::components::icon": {"arguments": ["name"], "returns": "Fingerprint-qualified SVG URL.", "summary": "Resolve a Lucide or Heroicons catalog name in the active release."},
+    "::ttrek::web::components::resolve": {"arguments": ["name"], "returns": "Dictionary with stylesheet URLs and an optional module URL.", "summary": "Resolve a named browser bundle in the active release."}
+  },
+  "routerMiddleware": [],
+  "routes": [],
+  "cdn": {"catalog": "components"}
+}
